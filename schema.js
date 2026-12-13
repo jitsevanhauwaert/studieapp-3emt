@@ -59,25 +59,23 @@
       }
     },
     lamp: {
-      klemmen: function (o, s) { if (s.soort === "bedrading") return [["a", -20, 20], ["b", 0, 20], ["pe", 20, 20]]; return [["a", -20, -20], ["b", 20, -20]]; },
+      // de draden komen toe in het midden van het kruisje (links en rechts); bij bedrading ook Pe rechtsboven
+      klemmen: function (o, s) { var k = [["a", -20, 0], ["b", 20, 0]]; if (s.soort === "bedrading") k.push(["pe", 20, -20]); return k; },
       knoppen: [], contacten: function () { return []; },
       teken: function (g, o, sim, s) {
         var aan = sim.lit[o.id], c = aan ? "#e0a800" : "#222";
         if (aan) circle(g, o.x, o.y, 26, "#fff3b0", "none", 0);
-        if (s.soort === "bedrading") {
-          rect(g, o.x - 20, o.y - 20, 40, 40, "none", "#222");
-          lijn(g, o.x - 20, o.y - 20, o.x + 20, o.y + 20, c, 2.5); lijn(g, o.x + 20, o.y - 20, o.x - 20, o.y + 20, c, 2.5);
-        } else {
-          lijn(g, o.x - 20, o.y - 20, o.x + 20, o.y + 20, c, 2.5); lijn(g, o.x + 20, o.y - 20, o.x - 20, o.y + 20, c, 2.5);
-        }
-        tekst(g, o.x - 14, o.y + (s.soort === "bedrading" ? -28 : 44), o.id, 18, "#222", 700);
+        if (s.soort === "bedrading") rect(g, o.x - 20, o.y - 20, 40, 40, "none", "#222", "8 3 2 3");
+        var r = s.soort === "bedrading" ? 14 : 18;
+        lijn(g, o.x - r, o.y - r, o.x + r, o.y + r, c, 2.2); lijn(g, o.x + r, o.y - r, o.x - r, o.y + r, c, 2.2);
+        tekst(g, o.x - 12, o.y + (s.soort === "bedrading" ? -28 : 44), o.id, 18, "#222", 700);
       }
     },
     enkel: {
       klemmen: function () { return [["L", 0, -40], ["1", 0, 40]]; },
       knoppen: ["a"],
       contacten: function (st) { return st.a ? [["L", "1"]] : []; },
-      teken: function (g, o, sim) { pool(g, o.x, o.y, sim.staat[o.id].a, o.id, "a", "L", "1"); bediening(g, o.x - 12, o.y); tekst(g, o.x + 18, o.y + 8, o.id, 18, "#222", 700); }
+      teken: function (g, o, sim) { pool(g, o.x, o.y, sim.staat[o.id].a, o.id, "a", "L", "1"); bediening(g, o.x - 10, o.y + 2, o.x - 6); tekst(g, o.x + 18, o.y + 8, o.id, 18, "#222", 700); }
     },
     dubbel: {
       klemmen: function () { return [["L1", -20, -40], ["L2", 20, -40], ["1", -20, 40], ["2", 20, 40]]; },
@@ -85,7 +83,7 @@
       contacten: function (st) { return st.a ? [["L1", "1"], ["L2", "2"]] : []; },
       teken: function (g, o, sim) {
         var a = sim.staat[o.id].a; pool(g, o.x - 20, o.y, a, o.id, "a", "L1", "1"); pool(g, o.x + 20, o.y, a, o.id, "a", "L2", "2");
-        lijn(g, o.x - 40, o.y, o.x + 14, o.y, "#222", 1.5, "4 3"); bediening(g, o.x - 52, o.y); tekst(g, o.x + 34, o.y + 8, o.id, 18, "#222", 700);
+        bediening(g, o.x - 30, o.y + 2, o.x + 14); tekst(g, o.x + 34, o.y + 8, o.id, 18, "#222", 700);
       }
     },
     dubbeleaansteking: {
@@ -96,7 +94,7 @@
         var st = sim.staat[o.id];
         lijn(g, o.x, o.y - 60, o.x, o.y - 40, "#222", 2); lijn(g, o.x - 20, o.y - 40, o.x + 20, o.y - 40, "#222", 2); circle(g, o.x, o.y - 40, 3, "#222", "#222");
         pool(g, o.x - 20, o.y, st.a, o.id, "a", "", "1"); pool(g, o.x + 20, o.y, st.b, o.id, "b", "", "2");
-        bediening(g, o.x - 34, o.y); tekst(g, o.x + 34, o.y + 8, o.id, 18, "#222", 700);
+        bediening(g, o.x - 30, o.y + 2, o.x + 14); tekst(g, o.x + 34, o.y + 8, o.id, 18, "#222", 700);
         tekst(g, o.x - 30, o.y - 24, "a", 12, "#888"); tekst(g, o.x + 24, o.y - 24, "b", 12, "#888");
       }
     },
@@ -110,7 +108,7 @@
         lijn(g, o.x - 20, o.y + 40, o.x - 20, o.y + 16, "#222", 2); lijn(g, o.x + 20, o.y + 40, o.x + 20, o.y + 16, "#222", 2);
         var l = lijn(g, o.x, o.y - 16, a ? o.x + 20 : o.x - 20, o.y + 16, "#222", 3); klikbaar(l, o.id, "a");
         var hit = rect(g, o.x - 30, o.y - 22, 60, 44, "rgba(0,0,0,0)", "none"); klikbaar(hit, o.id, "a");
-        bediening(g, o.x - 24, o.y - 4);
+        bediening(g, o.x - 10, o.y, o.x - 4);
         tekst(g, o.x + 4, o.y - 30, "L", 11, "#555"); tekst(g, o.x - 34, o.y + 38, "1", 11, "#555"); tekst(g, o.x + 24, o.y + 38, "1'", 11, "#555");
         tekst(g, o.x + 30, o.y + 8, o.id, 18, "#222", 700);
       }
@@ -122,7 +120,13 @@
     klikbaar(l, id, knop); var hit = rect(g, x - 18, y - 20, 36, 40, "rgba(0,0,0,0)", "none"); klikbaar(hit, id, knop);
     if (boven) tekst(g, x + 4, y - 28, boven, 11, "#555"); if (onder) tekst(g, x + 4, y + 36, onder, 11, "#555");
   }
-  function bediening(g, x, y) { lijn(g, x - 14, y, x - 4, y, "#222", 1.5); lijn(g, x - 14, y - 5, x - 14, y + 5, "#222", 1.5); lijn(g, x - 4, y, x, y - 4, "#222", 1.5); }
+  function bediening(g, x, y, tot) {
+    // bedieningssysteem (⊢), blokkeersysteem (V) en mechanische verbinding (streepjeslijn) naar het schakeldeel
+    lijn(g, x - 30, y - 6, x - 30, y + 6, "#222", 1.5); lijn(g, x - 30, y, x - 22, y, "#222", 1.5);
+    lijn(g, x - 22, y, x - 16, y, "#222", 1.5, "3 3");
+    lijn(g, x - 16, y - 7, x - 12, y, "#222", 1.5); lijn(g, x - 12, y, x - 8, y - 7, "#222", 1.5);
+    lijn(g, x - 8, y, (tot === undefined ? x + 4 : tot), y, "#222", 1.5, "4 3");
+  }
   function el(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
   function lijn(g, x1, y1, x2, y2, c, w, dash) { var e = el("line", { x1: x1, y1: y1, x2: x2, y2: y2, stroke: c, "stroke-width": w, "stroke-linecap": "round" }); if (dash) e.setAttribute("stroke-dasharray", dash); g.appendChild(e); return e; }
   function rect(g, x, y, w, h, f, s, dash) { var e = el("rect", { x: x, y: y, width: w, height: h, fill: f, stroke: s, rx: 6 }); if (dash) e.setAttribute("stroke-dasharray", dash); g.appendChild(e); return e; }
@@ -287,7 +291,9 @@
       for (var x = G; x < 900; x += G) for (var y = G; y < 560; y += G) gR.appendChild(el("circle", { cx: x, cy: y, r: 1.3, fill: "#b8b8b8", "data-raster": x + "," + y }));
       var vang = el("rect", { x: 0, y: 0, width: 900, height: 560, fill: "rgba(0,0,0,0)", "data-vang": "1" }); gR.appendChild(vang);
       s.onderdelen.forEach(function (o) { TYPES[o.type].teken(gC, o, sim, s); });
-      draden.forEach(function (d, i) { tekenDraad(gD, [m.pos[d.a]].concat(d.pts || [], [m.pos[d.b]]), d.kleur, i); });
+      // een draad naar een lamp loopt door tot in het midden van het kruisje
+      function midden(id) { var k = m.klemmen.filter(function (x) { return x.id === id; })[0]; return k && k.comp.type === "lamp" && k.naam !== "pe" ? [[k.comp.x, k.comp.y]] : []; }
+      draden.forEach(function (d, i) { tekenDraad(gD, midden(d.a).concat([m.pos[d.a]], d.pts || [], [m.pos[d.b]], midden(d.b)), d.kleur, i); });
       // knooppunten: klem met meer dan 1 draad krijgt een bolletje
       var tel = {}; draden.forEach(function (d) { tel[d.a] = (tel[d.a] || 0) + 1; tel[d.b] = (tel[d.b] || 0) + 1; });
       if (bezig) {
