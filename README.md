@@ -7,6 +7,7 @@ Leerlingen openen gewoon de link; er zijn geen accounts en voortgang blijft op h
 - Alle vragen en flashcards staan in de map `content/`, één bestand per cursus.
 - Bovenaan elk bestand staat uitgelegd hoe je een vraag toevoegt (meerkeuze, invul, volgorde, koppel).
 - Afbeeldingen staan in `img/`.
+- Schema-oefeningen (draden trekken) staan in `content/schema-oefeningen.js`.
 - Een nieuwe cursus: maak een nieuw bestand in `content/` en voeg een regel `<script src="content/....js"></script>` toe in `index.html`.
 
 ## Lokaal bekijken

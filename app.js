@@ -34,6 +34,13 @@
       var e = store("examen:" + c.id);
       h += "<div class='card' style='margin:0 0 16px;border-left:6px solid var(--warn)'><div class='row' style='justify-content:space-between'><div><b>Examentraining</b><div class='muted'>" + nEx + " vragen in de stijl van het examen, met meteen verbetering.</div></div><div class='row'>" + (e != null ? "<span class='badge" + (e >= 80 ? " ok" : "") + "'>Beste: " + e + "%</span>" : "") + "<a class='btn big' href='#/e/" + c.id + "'>Start training</a></div></div></div>";
     }
+    if (window.SCHEMAS && window.SchemaOefening && c.id === "huisinstallatie") {
+      h += "<h2>Schema's tekenen</h2><p class='muted' style='margin-top:-4px'>Trek zelf de draden. Je kan de schakelaars uitproberen en je schema laten verbeteren.</p>";
+      window.SCHEMAS.forEach(function (sc) {
+        var ok = store("schema:" + sc.id);
+        h += "<div class='chap'><div><div class='t'>" + esc(sc.titel) + "</div><div class='muted' style='font-size:14px'>" + (sc.soort === "bedrading" ? "Bedradingschema" : "Principeschema") + "</div></div><div class='row'>" + (ok ? "<span class='badge ok'>Gelukt ✓</span>" : "") + "<a class='btn' href='#/s/" + c.id + "/" + sc.id + "'>Tekenen</a></div></div>";
+      });
+    }
     h += "<h2>Hoofdstukken</h2>";
     c.hoofdstukken.forEach(function (x) {
       var b = store("oef:" + c.id + ":" + x.id);
@@ -192,6 +199,10 @@
     if (p[0] === "c" && c) return cursusPagina(c);
     if (p[0] === "f" && c && hoofdstuk(c, p[2])) return flashcards(c, hoofdstuk(c, p[2]));
     if (p[0] === "o" && c && hoofdstuk(c, p[2])) { var h = hoofdstuk(c, p[2]); return quiz(c, shuffle(h.vragen), h.titel, "#/c/" + c.id, "oef:" + c.id + ":" + h.id, false); }
+    if (p[0] === "s" && c && window.SCHEMAS) {
+      var sc = window.SCHEMAS.filter(function (x) { return x.id === p[2]; })[0];
+      if (sc) return window.SchemaOefening.open(app, sc, "#/c/" + c.id, function () { store("schema:" + sc.id, true); });
+    }
     if (p[0] === "e" && c) {
       var ex = []; c.hoofdstukken.forEach(function (x) { ex = ex.concat(x.vragen.filter(function (v) { return v.examen; })); });
       return quiz(c, ex, "Examentraining: " + c.titel, "#/c/" + c.id, "examen:" + c.id, false);
