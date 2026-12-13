@@ -23,116 +23,122 @@
 
   // ---------- onderdelen: klemmen, contacten en tekening ----------
   // klemmen: [naam, dx, dy]; knoppen: lijst knop-namen; contacten(staat) -> lijst [klemA, klemB] die verbonden zijn
+  var G = 20; // rasterafstand
   var TYPES = {
     bron: {
-      klemmen: function (o) { var k = [["L", 90, 60], ["N", 90, 500]]; if (o.pe) { k = [["L", 90, 120], ["N", 90, 170], ["PE", 90, 220]]; } return k; },
+      // principe: L bovenaan en N onderaan als horizontale lijnen met zekering F1 10A
+      // bedrading: L, N en Pe komen rechtsboven binnen via automaat F1 (dubbelpolig)
+      klemmen: function (o, s) {
+        if (s.soort === "bedrading") return [["L", 720, 220], ["N", 760, 220], ["PE", 820, 220]];
+        var k = [["L", 140, 40], ["N", 140, 520]];
+        for (var x = 160; x <= 860; x += 20) { k.push(["L@" + x, x, 40]); k.push(["N@" + x, x, 520]); }
+        return k;
+      },
+      vast: function (o, s) {
+        if (s.soort === "bedrading") return [];
+        var v = []; for (var x = 160; x <= 860; x += 20) { v.push(["L", "L@" + x]); v.push(["N", "N@" + x]); } return v;
+      },
       knoppen: [], contacten: function () { return []; },
-      teken: function (g, o) {
-        if (o.pe) {
-          tekst(g, 20, 80, "Bron", 15, "#555");
-          [["L", 120, "#222"], ["N", 170, "#1f5fbf"], ["PE", 220, "#2e9e3e"]].forEach(function (r) {
-            tekst(g, 22, r[1] + 5, r[0], 16, r[2], 700); lijn(g, 40, r[1], 90, r[1], r[2], 3);
+      teken: function (g, o, sim, s) {
+        if (s.soort === "bedrading") {
+          [["L", 40, "#222", 720], ["N", 60, "#1f5fbf", 760], ["Pe", 80, "#2e9e3e", 820]].forEach(function (r) {
+            tekst(g, 868, r[1] + 5, r[0], 14, r[2], 700); lijn(g, 860, r[1], r[3], r[1], r[2], 2.5);
+            lijn(g, r[3], r[1], r[3], r[0] === "Pe" ? 220 : 130, r[2], 2.5);
           });
-          rect(g, 52, 110, 22, 20, "#fff", "#222"); tekst(g, 46, 104, "F1 16A", 11, "#222");
+          rect(g, 600, 100, 260, 160, "none", "#aaa", "8 6");
+          // dubbelpolige automaat F1
+          [720, 760].forEach(function (x) { lijn(g, x, 130, x, 150, "#222", 2); lijn(g, x, 150, x - 12, 180, "#222", 2.5); lijn(g, x, 190, x, 220, "#222", 2); rect(g, x - 6, 124, 12, 8, "#222", "#222"); });
+          lijn(g, 712, 166, 760, 166, "#222", 1.5, "4 3"); tekst(g, 772, 172, "F1", 15, "#222", 700);
+          tekst(g, 704, 238, "L", 11, "#555"); tekst(g, 764, 238, "N", 11, "#555"); tekst(g, 826, 238, "Pe", 11, "#555");
         } else {
-          tekst(g, 22, 65, "L", 18, "#222", 700); lijn(g, 40, 60, 90, 60, "#222", 3); rect(g, 52, 51, 22, 18, "#fff", "#222"); tekst(g, 46, 46, "F1 16A", 11, "#222");
-          tekst(g, 22, 505, "N", 18, "#1f5fbf", 700); lijn(g, 40, 500, 90, 500, "#1f5fbf", 3);
+          tekst(g, 18, 45, "L", 18, "#222", 700); lijn(g, 40, 40, 880, 40, "#222", 2.5);
+          rect(g, 70, 30, 50, 20, "#fff", "#222"); tekst(g, 72, 70, "F1 10A", 12, "#222");
+          tekst(g, 18, 525, "N", 18, "#1f5fbf", 700); lijn(g, 40, 520, 880, 520, "#222", 2.5);
+          rect(g, 70, 510, 50, 20, "#fff", "#222"); tekst(g, 72, 504, "F1 10A", 12, "#222");
         }
       }
     },
     lamp: {
-      klemmen: function (o, s) { var k = [["a", 0, -40], ["b", 0, 40]]; if (s.soort === "bedrading") k.push(["pe", 40, 0]); return k; },
+      klemmen: function (o, s) { if (s.soort === "bedrading") return [["a", -20, 20], ["b", 0, 20], ["pe", 20, 20]]; return [["a", -20, -20], ["b", 20, -20]]; },
       knoppen: [], contacten: function () { return []; },
       teken: function (g, o, sim, s) {
-        var aan = sim.lit[o.id];
-        lijn(g, o.x, o.y - 40, o.x, o.y - 22, "#222", 2); lijn(g, o.x, o.y + 22, o.x, o.y + 40, "#222", 2);
-        circle(g, o.x, o.y, 22, aan ? "#ffe66d" : "#fff", "#222", 2);
-        if (aan) circle(g, o.x, o.y, 34, "none", "#ffd23f", 3, 0.6);
-        lijn(g, o.x - 15, o.y - 15, o.x + 15, o.y + 15, "#222", 2); lijn(g, o.x + 15, o.y - 15, o.x - 15, o.y + 15, "#222", 2);
-        tekst(g, o.x - 58, o.y + 6, o.id, 16, "#222", 700);
-        if (s.soort === "bedrading") lijn(g, o.x + 22, o.y, o.x + 40, o.y, "#2e9e3e", 2);
+        var aan = sim.lit[o.id], c = aan ? "#e0a800" : "#222";
+        if (aan) circle(g, o.x, o.y, 26, "#fff3b0", "none", 0);
+        if (s.soort === "bedrading") {
+          rect(g, o.x - 20, o.y - 20, 40, 40, "none", "#222");
+          lijn(g, o.x - 20, o.y - 20, o.x + 20, o.y + 20, c, 2.5); lijn(g, o.x + 20, o.y - 20, o.x - 20, o.y + 20, c, 2.5);
+        } else {
+          lijn(g, o.x - 20, o.y - 20, o.x + 20, o.y + 20, c, 2.5); lijn(g, o.x + 20, o.y - 20, o.x - 20, o.y + 20, c, 2.5);
+        }
+        tekst(g, o.x - 14, o.y + (s.soort === "bedrading" ? -28 : 44), o.id, 18, "#222", 700);
       }
     },
     enkel: {
-      klemmen: function () { return [["L", 0, 45], ["1", 0, -45]]; },
+      klemmen: function () { return [["L", 0, -40], ["1", 0, 40]]; },
       knoppen: ["a"],
       contacten: function (st) { return st.a ? [["L", "1"]] : []; },
-      teken: function (g, o, sim) { schakelaar(g, o, 0, sim.staat[o.id].a, "L", "1"); tekst(g, o.x + 30, o.y + 6, o.id, 16, "#222", 700); }
+      teken: function (g, o, sim) { pool(g, o.x, o.y, sim.staat[o.id].a, o.id, "a", "L", "1"); bediening(g, o.x - 12, o.y); tekst(g, o.x + 18, o.y + 8, o.id, 18, "#222", 700); }
     },
     dubbel: {
-      klemmen: function () { return [["L1", -25, 45], ["1", -25, -45], ["L2", 25, 45], ["2", 25, -45]]; },
+      klemmen: function () { return [["L1", -20, -40], ["L2", 20, -40], ["1", -20, 40], ["2", 20, 40]]; },
       knoppen: ["a"],
       contacten: function (st) { return st.a ? [["L1", "1"], ["L2", "2"]] : []; },
       teken: function (g, o, sim) {
-        var a = sim.staat[o.id].a; schakelaar(g, o, -25, a, "L1", "1"); schakelaar(g, o, 25, a, "L2", "2");
-        lijn(g, o.x - 18, o.y, o.x + 30, o.y, "#222", 1.5, "5 4"); tekst(g, o.x + 50, o.y + 6, o.id, 16, "#222", 700);
+        var a = sim.staat[o.id].a; pool(g, o.x - 20, o.y, a, o.id, "a", "L1", "1"); pool(g, o.x + 20, o.y, a, o.id, "a", "L2", "2");
+        lijn(g, o.x - 40, o.y, o.x + 14, o.y, "#222", 1.5, "4 3"); bediening(g, o.x - 52, o.y); tekst(g, o.x + 34, o.y + 8, o.id, 18, "#222", 700);
       }
     },
     dubbeleaansteking: {
-      klemmen: function () { return [["L", 0, 60], ["1", -30, -45], ["2", 30, -45]]; },
+      klemmen: function () { return [["L", 0, -60], ["1", -20, 40], ["2", 20, 40]]; },
       knoppen: ["a", "b"],
       contacten: function (st) { var c = []; if (st.a) c.push(["L", "1"]); if (st.b) c.push(["L", "2"]); return c; },
       teken: function (g, o, sim) {
         var st = sim.staat[o.id];
-        lijn(g, o.x, o.y + 60, o.x, o.y + 30, "#222", 2); lijn(g, o.x - 30, o.y + 30, o.x + 30, o.y + 30, "#222", 2);
-        knopTak(g, o.x - 30, o.y, st.a, o.id, "a"); knopTak(g, o.x + 30, o.y, st.b, o.id, "b");
-        tekst(g, o.x + 50, o.y + 6, o.id, 16, "#222", 700);
-        tekst(g, o.x - 70, o.y - 20, "a", 13, "#555"); tekst(g, o.x + 64, o.y - 20, "b", 13, "#555");
+        lijn(g, o.x, o.y - 60, o.x, o.y - 40, "#222", 2); lijn(g, o.x - 20, o.y - 40, o.x + 20, o.y - 40, "#222", 2); circle(g, o.x, o.y - 40, 3, "#222", "#222");
+        pool(g, o.x - 20, o.y, st.a, o.id, "a", "", "1"); pool(g, o.x + 20, o.y, st.b, o.id, "b", "", "2");
+        bediening(g, o.x - 34, o.y); tekst(g, o.x + 34, o.y + 8, o.id, 18, "#222", 700);
+        tekst(g, o.x - 30, o.y - 24, "a", 12, "#888"); tekst(g, o.x + 24, o.y - 24, "b", 12, "#888");
       }
     },
     wissel: {
-      klemmen: function () { return [["L", 0, 45], ["1", -25, -45], ["1'", 25, -45]]; },
+      klemmen: function () { return [["L", 0, -40], ["1", -20, 40], ["1'", 20, 40]]; },
       knoppen: ["a"],
       contacten: function (st) { return st.a ? [["L", "1'"]] : [["L", "1"]]; },
       teken: function (g, o, sim) {
         var a = sim.staat[o.id].a;
-        lijn(g, o.x, o.y + 45, o.x, o.y + 18, "#222", 2);
-        lijn(g, o.x - 25, o.y - 45, o.x - 25, o.y - 20, "#222", 2); lijn(g, o.x + 25, o.y - 45, o.x + 25, o.y - 20, "#222", 2);
-        var tip = a ? [o.x + 25, o.y - 20] : [o.x - 25, o.y - 20];
-        var l = lijn(g, o.x, o.y + 18, tip[0], tip[1], "#222", 3); klikbaar(l, o.id, "a");
-        var hit = rect(g, o.x - 35, o.y - 25, 70, 50, "rgba(0,0,0,0)", "none"); klikbaar(hit, o.id, "a");
-        tekst(g, o.x + 38, o.y + 20, o.id, 16, "#222", 700);
-      }
-    },
-    doos: {
-      klemmen: function (o) { var k = [], n = o.k || 4; for (var i = 0; i < n; i++) k.push(["k" + (i + 1), Math.round((i + 0.5) * o.b / n), 70]); return k; },
-      knoppen: [], contacten: function () { return []; },
-      teken: function (g, o) {
-        rect(g, o.x, o.y, o.b, 140, "#fafafa", "#888", "6 5");
-        tekst(g, o.x + 8, o.y + 20, "Aftakdoos " + o.id, 13, "#666");
+        lijn(g, o.x, o.y - 40, o.x, o.y - 16, "#222", 2);
+        lijn(g, o.x - 20, o.y + 40, o.x - 20, o.y + 16, "#222", 2); lijn(g, o.x + 20, o.y + 40, o.x + 20, o.y + 16, "#222", 2);
+        var l = lijn(g, o.x, o.y - 16, a ? o.x + 20 : o.x - 20, o.y + 16, "#222", 3); klikbaar(l, o.id, "a");
+        var hit = rect(g, o.x - 30, o.y - 22, 60, 44, "rgba(0,0,0,0)", "none"); klikbaar(hit, o.id, "a");
+        bediening(g, o.x - 24, o.y - 4);
+        tekst(g, o.x + 4, o.y - 30, "L", 11, "#555"); tekst(g, o.x - 34, o.y + 38, "1", 11, "#555"); tekst(g, o.x + 24, o.y + 38, "1'", 11, "#555");
+        tekst(g, o.x + 30, o.y + 8, o.id, 18, "#222", 700);
       }
     }
   };
-
+  function pool(g, x, y, aan, id, knop, boven, onder) {
+    lijn(g, x, y - 40, x, y - 16, "#222", 2); lijn(g, x, y + 40, x, y + 16, "#222", 2);
+    var l = aan ? lijn(g, x, y + 16, x, y - 16, "#222", 3) : lijn(g, x, y + 16, x - 14, y - 12, "#222", 3);
+    klikbaar(l, id, knop); var hit = rect(g, x - 18, y - 20, 36, 40, "rgba(0,0,0,0)", "none"); klikbaar(hit, id, knop);
+    if (boven) tekst(g, x + 4, y - 28, boven, 11, "#555"); if (onder) tekst(g, x + 4, y + 36, onder, 11, "#555");
+  }
+  function bediening(g, x, y) { lijn(g, x - 14, y, x - 4, y, "#222", 1.5); lijn(g, x - 14, y - 5, x - 14, y + 5, "#222", 1.5); lijn(g, x - 4, y, x, y - 4, "#222", 1.5); }
   function el(tag, attrs) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
   function lijn(g, x1, y1, x2, y2, c, w, dash) { var e = el("line", { x1: x1, y1: y1, x2: x2, y2: y2, stroke: c, "stroke-width": w, "stroke-linecap": "round" }); if (dash) e.setAttribute("stroke-dasharray", dash); g.appendChild(e); return e; }
   function rect(g, x, y, w, h, f, s, dash) { var e = el("rect", { x: x, y: y, width: w, height: h, fill: f, stroke: s, rx: 6 }); if (dash) e.setAttribute("stroke-dasharray", dash); g.appendChild(e); return e; }
   function circle(g, x, y, r, f, s, w, op) { var e = el("circle", { cx: x, cy: y, r: r, fill: f, stroke: s, "stroke-width": w || 1 }); if (op) e.setAttribute("opacity", op); g.appendChild(e); return e; }
   function tekst(g, x, y, t, size, c, wgt) { var e = el("text", { x: x, y: y, "font-size": size, fill: c, "font-family": "Segoe UI, sans-serif" }); if (wgt) e.setAttribute("font-weight", wgt); e.textContent = t; g.appendChild(e); return e; }
   function klikbaar(e, comp, knop) { e.setAttribute("data-knop", comp + "|" + knop); e.style.cursor = "pointer"; }
-  function schakelaar(g, o, dx, aan, onder, boven) {
-    var x = o.x + dx;
-    lijn(g, x, o.y + 45, x, o.y + 18, "#222", 2); lijn(g, x, o.y - 45, x, o.y - 18, "#222", 2);
-    var l = aan ? lijn(g, x, o.y + 18, x, o.y - 18, "#222", 3) : lijn(g, x, o.y + 18, x - 18, o.y - 14, "#222", 3);
-    klikbaar(l, o.id, "a");
-    var hit = rect(g, x - 25, o.y - 22, 50, 44, "rgba(0,0,0,0)", "none"); klikbaar(hit, o.id, "a");
-    tekst(g, x + 8, o.y + 42, onder, 12, "#555"); tekst(g, x + 8, o.y - 34, boven, 12, "#555");
-  }
-  function knopTak(g, x, y, aan, id, knop) {
-    lijn(g, x, y + 30, x, y + 18, "#222", 2); lijn(g, x, y - 45, x, y - 18, "#222", 2);
-    var l = aan ? lijn(g, x, y + 18, x, y - 18, "#222", 3) : lijn(g, x, y + 18, x - 16, y - 14, "#222", 3);
-    klikbaar(l, id, knop); var hit = rect(g, x - 22, y - 22, 44, 44, "rgba(0,0,0,0)", "none"); klikbaar(hit, id, knop);
-  }
-
   // ---------- model ----------
   function model(s) {
-    var klemmen = [], pos = {}, knoppen = [];
+    var klemmen = [], pos = {}, knoppen = [], vast = [];
     s.onderdelen.forEach(function (o) {
       var t = TYPES[o.type];
       t.klemmen(o, s).forEach(function (k) { var id = o.id + "." + k[0]; klemmen.push({ id: id, comp: o, naam: k[0] }); pos[id] = [o.x + k[1], o.y + k[2]]; });
       t.knoppen.forEach(function (k) { knoppen.push([o.id, k]); });
+      if (t.vast) t.vast(o, s).forEach(function (v) { vast.push([o.id + "." + v[0], o.id + "." + v[1]]); });
     });
-    return { klemmen: klemmen, pos: pos, knoppen: knoppen };
+    return { klemmen: klemmen, pos: pos, knoppen: knoppen, vast: vast };
   }
 
   function UF(ids) { var p = {}; ids.forEach(function (i) { p[i] = i; }); function f(x) { while (p[x] !== x) { p[x] = p[p[x]]; x = p[x]; } return x; } return { find: f, union: function (a, b) { p[f(a)] = f(b); } }; }
@@ -141,6 +147,7 @@
   function simuleer(s, m, draden, staat) {
     var u = UF(m.klemmen.map(function (k) { return k.id; }));
     draden.forEach(function (d) { u.union(d.a, d.b); });
+    m.vast.forEach(function (v) { u.union(v[0], v[1]); });
     s.onderdelen.forEach(function (o) { TYPES[o.type].contacten(staat[o.id] || {}).forEach(function (c) { u.union(o.id + "." + c[0], o.id + "." + c[1]); }); });
     var L = u.find("bron.L"), N = u.find("bron.N"), PE = m.pos["bron.PE"] ? u.find("bron.PE") : null;
     var kort = L === N || (PE && (L === PE || N === PE));
@@ -203,12 +210,10 @@
       if (nietAfgeschakeld.N) fouten.push("Bij een dubbelpolige schakeling moet de schakelaar ook de nulleider onderbreken.");
     }
     if (s.soort === "bedrading") {
-      // beschermgeleider naar elke lamp
       var r0 = simuleer(s, m, draden, staten[0]);
       lampen.forEach(function (l) { if (r0.u.find(l + ".pe") !== r0.PE) fouten.push("De beschermgeleider (geel/groen) is niet aangesloten op " + l + "."); });
-      // alle verbindingen in de aftakdoos
-      var buiten = draden.filter(function (d) { return !/^D\d+\./.test(d.a) && !/^D\d+\./.test(d.b); });
-      if (buiten.length) fouten.push("Bij een bedradingschema gebeuren alle verbindingen in de aftakdoos. " + buiten.length + " draad/draden lopen rechtstreeks van toestel naar toestel.");
+    }
+    {
       // kleuren
       var kleurFout = {};
       draden.forEach(function (d) {
@@ -223,7 +228,7 @@
   }
 
   // rol van een draad bepalen aan de hand van het vaste net (alleen draden, geen schakelcontacten)
-  function vastNet(m, draden) { var u = UF(m.klemmen.map(function (k) { return k.id; })); draden.forEach(function (d) { u.union(d.a, d.b); }); return u; }
+  function vastNet(m, draden) { var u = UF(m.klemmen.map(function (k) { return k.id; })); draden.forEach(function (d) { u.union(d.a, d.b); }); m.vast.forEach(function (v) { u.union(v[0], v[1]); }); return u; }
   function rolVan(s, m, draden, d) {
     var u = vastNet(m, draden), n = u.find(d.a);
     if (n === u.find("bron.L")) return "lijn";
@@ -239,13 +244,13 @@
 
   // ---------- scherm ----------
   function open(app, s, terug, opslaan) {
-    var m = model(s), draden = [], gekozen = null, kleur = s.soort === "bedrading" ? "zwart" : "zwart";
+    var m = model(s), draden = [], bezig = null, kleur = "zwart", muis = null;
     var staat = {}; m.knoppen.forEach(function (k) { staat[k[0]] = staat[k[0]] || {}; staat[k[0]][k[1]] = false; });
     var geschiedenis = [];
-    try { var bewaard = JSON.parse(localStorage.getItem("s3emt:schema-draad:" + s.id)); if (bewaard) draden = bewaard; } catch (e) {}
+    try { var bewaard = JSON.parse(localStorage.getItem("s3emt:schema-v2:" + s.id)); if (bewaard) draden = bewaard; } catch (e) {}
 
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(s.titel) + "</h1><p>" + esc(s.opdracht) + "</p>" +
-      "<div class='schema-uitleg muted'>Klik op een klem (bolletje) en daarna op een tweede klem om een draad te trekken. Klik op een draad om hem te wissen. Klik op een schakelaar om hem aan of uit te zetten.</div>" +
+      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een klem (bolletje) of op de L- of N-lijn om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen.</div>" +
       "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "</div>" +
       "<div class='schema-wrap'><svg id='svg' viewBox='0 0 900 560' role='img' aria-label='Schema'></svg></div>" +
       "<div id='fb'></div><div class='actions'><div class='row'><button class='btn sec' id='undo'>Ongedaan maken</button><button class='btn sec' id='wis'>Alles wissen</button></div><button class='btn' id='check'>Controleer</button></div>";
@@ -254,54 +259,82 @@
     function kiesKleur(k) { kleur = k; document.querySelectorAll(".kleur").forEach(function (b) { b.classList.toggle("sel", b.dataset.k === k); }); }
     document.querySelectorAll(".kleur").forEach(function (b) { b.onclick = function () { kiesKleur(b.dataset.k); }; });
     kiesKleur(kleur);
+    function bewaar() { try { localStorage.setItem("s3emt:schema-v2:" + s.id, JSON.stringify(draden)); } catch (e) {} }
 
-    function bewaar() { try { localStorage.setItem("s3emt:schema-draad:" + s.id, JSON.stringify(draden)); } catch (e) {} }
+    // haakse lijn door alle punten
+    function haaks(pts) {
+      var uit = [pts[0]];
+      for (var i = 1; i < pts.length; i++) {
+        var p = uit[uit.length - 1], q = pts[i];
+        if (p[0] !== q[0] && p[1] !== q[1]) uit.push([q[0], p[1]]);
+        uit.push(q);
+      }
+      return uit;
+    }
+    function pad(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p[0] + " " + p[1]; }).join(" "); }
+    function tekenDraad(g, pts, kl, i) {
+      var k = KLEUR[kl] || KLEUR.zwart, d = pad(haaks(pts));
+      g.appendChild(el("path", { d: d, fill: "none", stroke: k.c, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      if (kl === "geelgroen") g.appendChild(el("path", { d: d, fill: "none", stroke: "#f2d22e", "stroke-width": 3, "stroke-dasharray": "8 8" }));
+      if (i !== undefined) { var hit = el("path", { d: d, fill: "none", stroke: "rgba(0,0,0,0)", "stroke-width": 12, "data-draad": i }); hit.style.cursor = "pointer"; g.appendChild(hit); }
+    }
 
     function teken() {
       while (svg.firstChild) svg.removeChild(svg.firstChild);
       var sim = simuleer(s, m, draden, staat);
-      var gC = el("g", {}), gD = el("g", {}), gK = el("g", {});
-      svg.appendChild(gC); svg.appendChild(gD); svg.appendChild(gK);
+      var gR = el("g", {}), gC = el("g", {}), gD = el("g", {}), gK = el("g", {});
+      [gR, gC, gD, gK].forEach(function (g) { svg.appendChild(g); });
+      for (var x = G; x < 900; x += G) for (var y = G; y < 560; y += G) gR.appendChild(el("circle", { cx: x, cy: y, r: 1.3, fill: "#b8b8b8", "data-raster": x + "," + y }));
+      var vang = el("rect", { x: 0, y: 0, width: 900, height: 560, fill: "rgba(0,0,0,0)", "data-vang": "1" }); gR.appendChild(vang);
       s.onderdelen.forEach(function (o) { TYPES[o.type].teken(gC, o, sim, s); });
-      draden.forEach(function (d, i) {
-        var a = m.pos[d.a], b = m.pos[d.b];
-        var pad = "M" + a[0] + " " + a[1] + " L" + a[0] + " " + b[1] + " L" + b[0] + " " + b[1];
-        if (Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1])) pad = "M" + a[0] + " " + a[1] + " L" + b[0] + " " + a[1] + " L" + b[0] + " " + b[1];
-        var k = KLEUR[d.kleur] || KLEUR.zwart;
-        var p = el("path", { d: pad, fill: "none", stroke: k.c, "stroke-width": 3.5, "stroke-linejoin": "round" }); gD.appendChild(p);
-        if (d.kleur === "geelgroen") gD.appendChild(el("path", { d: pad, fill: "none", stroke: "#f2d22e", "stroke-width": 3.5, "stroke-dasharray": "8 8" }));
-        var hit = el("path", { d: pad, fill: "none", stroke: "rgba(0,0,0,0)", "stroke-width": 14, "data-draad": i }); hit.style.cursor = "pointer"; gD.appendChild(hit);
-      });
+      draden.forEach(function (d, i) { tekenDraad(gD, [m.pos[d.a]].concat(d.pts || [], [m.pos[d.b]]), d.kleur, i); });
+      // knooppunten: klem met meer dan 1 draad krijgt een bolletje
+      var tel = {}; draden.forEach(function (d) { tel[d.a] = (tel[d.a] || 0) + 1; tel[d.b] = (tel[d.b] || 0) + 1; });
+      if (bezig) {
+        var pts = [m.pos[bezig.a]].concat(bezig.pts); if (muis) pts.push(muis);
+        tekenDraad(gD, pts, kleur);
+      }
       m.klemmen.forEach(function (k) {
-        var p = m.pos[k.id], doos = k.comp.type === "doos";
-        var c = circle(gK, p[0], p[1], doos ? 7 : 6, gekozen === k.id ? "#ffd23f" : (doos ? "#fff" : "#fff"), gekozen === k.id ? "#c07a00" : "#1d2230", 2);
-        c.setAttribute("data-klem", k.id); c.style.cursor = "crosshair";
-        var hit = el("circle", { cx: p[0], cy: p[1], r: 14, fill: "rgba(0,0,0,0)", "data-klem": k.id }); hit.style.cursor = "crosshair"; gK.appendChild(hit);
+        var p = m.pos[k.id], sel = bezig && bezig.a === k.id;
+        if (tel[k.id] > 1 || (tel[k.id] && k.naam.indexOf("@") > 0)) circle(gK, p[0], p[1], 4.5, "#222", "#222");
+        else if (k.naam.indexOf("@") < 0 || sel) { circle(gK, p[0], p[1], 5, sel ? "#ffd23f" : "#fff", sel ? "#c07a00" : "#1d2230", 1.8); }
+        var hit = el("circle", { cx: p[0], cy: p[1], r: 11, fill: "rgba(0,0,0,0)", "data-klem": k.id }); hit.style.cursor = "crosshair"; gK.appendChild(hit);
       });
-      if (sim.kort) tekst(gK, 300, 545, "⚠ Kortsluiting!", 20, "#c0392b", 700);
+      if (sim.kort) tekst(gK, 360, 552, "⚠ Kortsluiting!", 18, "#c0392b", 700);
     }
+
+    function punt(e) {
+      var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      var q = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return [Math.round(q.x / G) * G, Math.round(q.y / G) * G];
+    }
+    function stop() { bezig = null; muis = null; teken(); }
 
     svg.addEventListener("click", function (e) {
       var t = e.target, klem = t.getAttribute("data-klem"), draad = t.getAttribute("data-draad"), knop = t.getAttribute("data-knop");
-      if (klem) {
-        if (!gekozen) gekozen = klem;
-        else if (gekozen === klem) gekozen = null;
-        else {
-          var a = gekozen, b = klem;
-          if (!draden.some(function (d) { return (d.a === a && d.b === b) || (d.a === b && d.b === a); })) { geschiedenis.push(JSON.stringify(draden)); draden.push({ a: a, b: b, kleur: kleur }); bewaar(); }
-          gekozen = null;
-        }
-      } else if (draad !== null) { geschiedenis.push(JSON.stringify(draden)); draden.splice(+draad, 1); bewaar(); }
-      else if (knop) { var p = knop.split("|"); staat[p[0]][p[1]] = !staat[p[0]][p[1]]; }
-      else gekozen = null;
       document.getElementById("fb").innerHTML = "";
+      if (klem) {
+        if (!bezig) { bezig = { a: klem, pts: [] }; }
+        else if (bezig.a === klem && !bezig.pts.length) { bezig = null; }
+        else {
+          geschiedenis.push(JSON.stringify(draden));
+          draden.push({ a: bezig.a, b: klem, kleur: kleur, pts: bezig.pts }); bewaar(); bezig = null; muis = null;
+        }
+      } else if (bezig) {
+        var p = punt(e), last = bezig.pts.length ? bezig.pts[bezig.pts.length - 1] : m.pos[bezig.a];
+        if (p[0] !== last[0] || p[1] !== last[1]) bezig.pts.push(p);
+      } else if (draad !== null) { geschiedenis.push(JSON.stringify(draden)); draden.splice(+draad, 1); bewaar(); }
+      else if (knop) { var k = knop.split("|"); staat[k[0]][k[1]] = !staat[k[0]][k[1]]; }
       teken();
     });
-    document.getElementById("undo").onclick = function () { if (geschiedenis.length) { draden = JSON.parse(geschiedenis.pop()); bewaar(); teken(); } };
-    document.getElementById("wis").onclick = function () { geschiedenis.push(JSON.stringify(draden)); draden = []; gekozen = null; bewaar(); teken(); document.getElementById("fb").innerHTML = ""; };
+    svg.addEventListener("mousemove", function (e) { if (bezig) { muis = punt(e); teken(); } });
+    svg.addEventListener("contextmenu", function (e) { if (bezig) { e.preventDefault(); stop(); } });
+    document.addEventListener("keydown", function esck(e) { if (!document.body.contains(svg)) return document.removeEventListener("keydown", esck); if (e.key === "Escape" && bezig) stop(); });
+    document.getElementById("undo").onclick = function () { if (bezig) return stop(); if (geschiedenis.length) { draden = JSON.parse(geschiedenis.pop()); bewaar(); teken(); } };
+    document.getElementById("wis").onclick = function () { geschiedenis.push(JSON.stringify(draden)); draden = []; bezig = null; bewaar(); teken(); document.getElementById("fb").innerHTML = ""; };
     document.getElementById("check").onclick = function () {
       var f = controleer(s, m, draden), fb = document.getElementById("fb");
-      if (!f.length) { fb.className = "feedback ok"; fb.innerHTML = "<b>Proficiat, je schema is juist!</b> Probeer de schakelaars nog eens uit om te zien hoe het werkt."; if (opslaan) opslaan(true); }
+      if (!f.length) { fb.className = "feedback ok"; fb.innerHTML = "<b>Proficiat, je schema is juist!</b> Klik op de schakelaar om te zien hoe het werkt."; if (opslaan) opslaan(true); }
       else { fb.className = "feedback bad"; fb.innerHTML = "<b>Nog niet helemaal juist:</b><ul>" + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
     };
     teken();
