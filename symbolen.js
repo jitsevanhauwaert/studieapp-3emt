@@ -1,0 +1,240 @@
+/* Symbolen tekenen: de leerling tekent een symbool op een puntjesraster en krijgt verbetering per onderdeel.
+   De oplossingen staan in content/symbolen.js. */
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var B = 260, H = 170;            // tekenblad in rastereenheden (20 = één puntje)
+  var SNAP = 10;                   // tekenen op halve puntjes
+  var KL = { ok: "#1e8c4a", fout: "#d62828", stijl: "#e07b00", gewoon: "#222", hulp: "#4a90e2" };
+
+  // ---------- meetkunde ----------
+  function d(a, b, c, e) { return Math.hypot(a - c, b - e); }
+  function lengte(s) { return d(s.x1, s.y1, s.x2, s.y2); }
+  function tol(s) { return lengte(s) >= 30 ? 10 : 0.5; }   // korte lijntjes moeten exact juist liggen
+  function kruis(ax, ay, bx, by, cx, cy) { return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); }
+  // lijnen die in elkaars verlengde liggen en elkaar raken, worden één lijn (zelfde stijl)
+  function samenvoegen(els) {
+    var alle = els.map(function (e, i) { return Object.assign({}, e, { idx: [i] }); });
+    var segs = alle.filter(function (e) { return e.t !== "c" && lengte(e) > 0; });
+    var rest = alle.filter(function (e) { return e.t === "c"; });
+    var veranderd = true;
+    while (veranderd) {
+      veranderd = false;
+      for (var i = 0; i < segs.length && !veranderd; i++) for (var j = i + 1; j < segs.length && !veranderd; j++) {
+        var a = segs[i], b = segs[j];
+        if (a.t !== b.t) continue;
+        if (Math.abs(kruis(a.x1, a.y1, a.x2, a.y2, b.x1, b.y1)) > 0.01 || Math.abs(kruis(a.x1, a.y1, a.x2, a.y2, b.x2, b.y2)) > 0.01) continue;
+        var dx = a.x2 - a.x1, dy = a.y2 - a.y1, L2 = dx * dx + dy * dy;
+        function p(x, y) { return ((x - a.x1) * dx + (y - a.y1) * dy) / L2; }
+        var tb1 = p(b.x1, b.y1), tb2 = p(b.x2, b.y2), lo = Math.min(tb1, tb2), hi = Math.max(tb1, tb2);
+        if (hi < -1e-6 || lo > 1 + 1e-6) continue;           // raken elkaar niet
+        var t0 = Math.min(0, lo), t1 = Math.max(1, hi);
+        var n = { t: a.t, x1: a.x1 + dx * t0, y1: a.y1 + dy * t0, x2: a.x1 + dx * t1, y2: a.y1 + dy * t1, idx: a.idx.concat(b.idx), deel: a.deel };
+        segs.splice(j, 1); segs[i] = n; veranderd = true;
+      }
+    }
+    return segs.concat(rest);
+  }
+  function kost(t, s, ox, oy) {          // t = oplossing, s = leerling; null als ze niet overeenkomen
+    if (t.t === "c" || s.t === "c") {
+      if (t.t !== s.t) return null;
+      var dc = d(t.cx + ox, t.cy + oy, s.cx, s.cy);
+      return dc <= 10 && Math.abs(t.r - s.r) <= 10 ? dc + Math.abs(t.r - s.r) : null;
+    }
+    var x1 = t.x1 + ox, y1 = t.y1 + oy, x2 = t.x2 + ox, y2 = t.y2 + oy, tl = tol(t);
+    var k1 = Math.max(d(x1, y1, s.x1, s.y1), d(x2, y2, s.x2, s.y2));
+    var k2 = Math.max(d(x1, y1, s.x2, s.y2), d(x2, y2, s.x1, s.y1));
+    var k = Math.min(k1, k2);
+    return k <= tl ? k : null;
+  }
+  // koppel oplossing en tekening bij een gegeven verschuiving
+  function koppel(opl, tek, ox, oy, stijlTelt) {
+    var paren = [];
+    opl.forEach(function (t, i) {
+      tek.forEach(function (s, j) {
+        if (stijlTelt && t.t !== s.t) return;
+        if (!stijlTelt && (t.t === "c") !== (s.t === "c")) return;
+        var k = kost(t, s, ox, oy); if (k != null) paren.push([k, i, j]);
+      });
+    });
+    paren.sort(function (a, b) { return a[0] - b[0]; });
+    var mt = {}, ms = {}, som = 0, n = 0;
+    paren.forEach(function (p) { if (mt[p[1]] != null || ms[p[2]] != null) return; mt[p[1]] = p[2]; ms[p[2]] = p[1]; som += p[0]; n++; });
+    return { mt: mt, ms: ms, n: n, som: som };
+  }
+  function punten(e) { return e.t === "c" ? [[e.cx, e.cy]] : [[e.x1, e.y1], [e.x2, e.y2]]; }
+  function besteVerschuiving(opl, tek) {
+    var kand = {}, best = { n: -1, som: 0, ox: 0, oy: 0 };
+    opl.forEach(function (t) { punten(t).forEach(function (q) {
+      tek.forEach(function (s) { punten(s).forEach(function (p) { kand[(p[0] - q[0]) + "," + (p[1] - q[1])] = 1; }); });
+    }); });
+    Object.keys(kand).forEach(function (k) {
+      var o = k.split(",").map(Number), r = koppel(opl, tek, o[0], o[1], false);
+      if (r.n > best.n || (r.n === best.n && r.som < best.som)) best = { n: r.n, som: r.som, ox: o[0], oy: o[1] };
+    });
+    return best;
+  }
+  function oplossingElementen(sym) {
+    var uit = [];
+    sym.delen.forEach(function (dl, di) {
+      (dl.l || []).forEach(function (q) { uit.push({ t: "l", x1: q[0], y1: q[1], x2: q[2], y2: q[3], deel: di }); });
+      (dl.s || []).forEach(function (q) { uit.push({ t: "s", x1: q[0], y1: q[1], x2: q[2], y2: q[3], deel: di }); });
+      (dl.c || []).forEach(function (q) { uit.push({ t: "c", cx: q[0], cy: q[1], r: q[2], deel: di }); });
+    });
+    return uit;
+  }
+
+  // controleer een tekening; geeft per deel ok/fout, stijlfouten en overbodige lijnen
+  function controleer(sym, getekend) {
+    var opl = oplossingElementen(sym), tek = samenvoegen(getekend);
+    var res = { delen: sym.delen.map(function (dl) { return { naam: dl.naam, ok: true, stijl: false, optioneel: !!dl.optioneel }; }), teVeel: [], stijlFout: [], juist: [], ox: 0, oy: 0, tek: tek };
+    if (!tek.length) { res.delen.forEach(function (x) { x.ok = false; }); res.leeg = true; return res; }
+    var v = besteVerschuiving(opl, tek); res.ox = v.ox; res.oy = v.oy;
+    var r = koppel(opl, tek, v.ox, v.oy, true);
+    // lijnen op de juiste plaats maar in de verkeerde stijl (vol ↔ streepjes)
+    var restO = [], restT = [];
+    opl.forEach(function (t, i) { if (r.mt[i] == null) restO.push(i); });
+    tek.forEach(function (s, j) { if (r.ms[j] == null) restT.push(j); });
+    var r2 = koppel(restO.map(function (i) { return opl[i]; }), restT.map(function (j) { return tek[j]; }), v.ox, v.oy, false);
+    var stijlT = {};
+    Object.keys(r2.mt).forEach(function (a) { var t = opl[restO[a]], s = tek[restT[r2.mt[a]]]; res.delen[t.deel].stijl = t.t; stijlT[restT[r2.mt[a]]] = 1; res.stijlFout.push(s); });
+    opl.forEach(function (t, i) { if (r.mt[i] == null) res.delen[t.deel].ok = false; });
+    tek.forEach(function (s, j) { if (r.ms[j] != null) res.juist.push(s); else if (!stijlT[j]) res.teVeel.push(s); });
+    res.allesOk = res.delen.every(function (x) { return x.ok || x.optioneel; }) && !res.teVeel.length;
+    return res;
+  }
+
+  // ---------- tekenen ----------
+  function el(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  function tekenEl(g, e, kleur, breed, extra) {
+    var n;
+    if (e.t === "c") n = el("circle", { cx: e.cx, cy: e.cy, r: e.r, fill: "none", stroke: kleur, "stroke-width": breed });
+    else n = el("line", { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: kleur, "stroke-width": breed, "stroke-linecap": "round" });
+    if (e.t === "s") n.setAttribute("stroke-dasharray", "4 3");
+    if (extra) for (var k in extra) n.setAttribute(k, extra[k]);
+    g.appendChild(n); return n;
+  }
+  function afstandTot(e, x, y) {
+    if (e.t === "c") return Math.abs(d(e.cx, e.cy, x, y) - e.r);
+    var dx = e.x2 - e.x1, dy = e.y2 - e.y1, L2 = dx * dx + dy * dy, t = L2 ? ((x - e.x1) * dx + (y - e.y1) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t)); return d(e.x1 + dx * t, e.y1 + dy * t, x, y);
+  }
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function sleutel(sym) { return "s3emt:symbool-tek:" + sym.id; }
+
+  function open(app, sym, terug, gelukt) {
+    var els = [], hist = [], tool = "l", start = null, sleep = false, res = null, hulp = false;
+    try { els = JSON.parse(localStorage.getItem(sleutel(sym))) || []; } catch (e) { els = []; }
+    app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(sym.groep) + "</h1>" +
+      "<p class='muted' style='margin-top:-6px'>Teken het symbool voor het <b>" + esc(sym.soort.toLowerCase()) + "</b>. Waar je tekent op het blad maakt niet uit. Eén puntje van het raster is één puntje op je tekenblad.</p>" +
+      "<div class='row symtools'>" +
+      "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button><button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
+      "<span style='flex:1'></span><button class='btn sec' id='sym-undo'>Ongedaan maken</button><button class='btn sec' id='sym-wis'>Alles wissen</button></div>" +
+      "<div class='schema-wrap'><svg id='sym-svg' viewBox='0 0 " + B + " " + H + "'></svg></div>" +
+      "<p class='muted' id='sym-tip' style='font-size:14px'></p>" +
+      "<div class='row'><button class='btn big' id='sym-check'>Controleer</button><button class='btn sec' id='sym-hulp'>Toon voorbeeld</button></div><div id='sym-fb'></div>";
+    var svg = app.querySelector("#sym-svg");
+    var raster = el("g", {}), hulpG = el("g", {}), tekG = el("g", {}), voorG = el("g", {});
+    for (var x = 0; x <= B; x += 10) for (var y = 0; y <= H; y += 10) {
+      var groot = x % 20 === 0 && y % 20 === 0;
+      raster.appendChild(el("circle", { cx: x, cy: y, r: groot ? 0.9 : 0.4, fill: groot ? "#9a9a9a" : "#d6d6d6" }));
+    }
+    [raster, hulpG, tekG, voorG].forEach(function (g) { svg.appendChild(g); });
+    var tips = { l: "Klik op een puntje om te beginnen en op een ander puntje om de lijn te eindigen (of sleep). Esc = stoppen.",
+      s: "Streepjeslijn: klik begin- en eindpunt (of sleep). Gebruik dit voor de mechanische verbinding.",
+      c: "Cirkel: klik eerst het middelpunt en daarna een punt op de rand.", g: "Gom: klik op een lijn of cirkel om ze weg te halen." };
+
+    function bewaar() { localStorage.setItem(sleutel(sym), JSON.stringify(els)); }
+    function wijzig(nieuw) { hist.push(JSON.stringify(els)); els = nieuw; res = null; bewaar(); teken(); app.querySelector("#sym-fb").innerHTML = ""; }
+    function teken() {
+      tekG.innerHTML = ""; hulpG.innerHTML = "";
+      var kleur = {};
+      if (res) {
+        res.juist.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.ok; }); });
+        res.teVeel.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.fout; }); });
+        res.stijlFout.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.stijl; }); });
+      }
+      els.forEach(function (e, i) { tekenEl(tekG, e, kleur[i] || KL.gewoon, 2.2); });
+      if (hulp) {
+        var ox = 20, oy = 20;
+        if (res && !res.leeg) { ox = res.ox; oy = res.oy; }
+        oplossingElementen(sym).forEach(function (t) {
+          var e = t.t === "c" ? { t: "c", cx: t.cx + ox, cy: t.cy + oy, r: t.r } : { t: t.t, x1: t.x1 + ox, y1: t.y1 + oy, x2: t.x2 + ox, y2: t.y2 + oy };
+          tekenEl(hulpG, e, KL.hulp, 5, { opacity: 0.35 });
+        });
+      }
+    }
+    function punt(ev) {
+      var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+      var p = pt.matrixTransform(svg.getScreenCTM().inverse());
+      return [Math.max(0, Math.min(B, Math.round(p.x / SNAP) * SNAP)), Math.max(0, Math.min(H, Math.round(p.y / SNAP) * SNAP)), p.x, p.y];
+    }
+    function maak(a, b) {
+      if (tool === "c") { var r = Math.round(d(a[0], a[1], b[0], b[1]) / SNAP) * SNAP; return r ? { t: "c", cx: a[0], cy: a[1], r: r } : null; }
+      if (a[0] === b[0] && a[1] === b[1]) return null;
+      return { t: tool, x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
+    }
+    function voorbeeld(p) {
+      voorG.innerHTML = "";
+      if (tool === "g") return;
+      voorG.appendChild(el("circle", { cx: p[0], cy: p[1], r: 2.2, fill: KL.hulp }));
+      if (start) { var e = maak(start, p); if (e) tekenEl(voorG, e, KL.hulp, 2, { opacity: 0.8 }); voorG.appendChild(el("circle", { cx: start[0], cy: start[1], r: 2.2, fill: KL.hulp })); }
+    }
+    svg.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault();
+      var p = punt(ev);
+      if (tool === "g") {
+        var best = -1, bd = 6;
+        els.forEach(function (e, i) { var a = afstandTot(e, p[2], p[3]); if (a < bd) { bd = a; best = i; } });
+        if (best >= 0) { var n = els.slice(); n.splice(best, 1); wijzig(n); }
+        return;
+      }
+      if (!start) { start = p; sleep = false; voorbeeld(p); return; }
+      var e = maak(start, p); start = null; voorG.innerHTML = "";
+      if (e) wijzig(els.concat([e]));
+    });
+    svg.addEventListener("pointermove", function (ev) { var p = punt(ev); if (start && (p[0] !== start[0] || p[1] !== start[1]) && ev.buttons) sleep = true; voorbeeld(p); });
+    svg.addEventListener("pointerup", function (ev) {
+      if (!start || !sleep) return;
+      var p = punt(ev), e = maak(start, p);
+      if (e) { start = null; sleep = false; voorG.innerHTML = ""; wijzig(els.concat([e])); }
+    });
+    svg.addEventListener("pointerleave", function () { if (!start) voorG.innerHTML = ""; });
+    svg.addEventListener("contextmenu", function (ev) { ev.preventDefault(); start = null; voorG.innerHTML = ""; });
+    function toets(ev) { if (!document.body.contains(svg)) return document.removeEventListener("keydown", toets); if (ev.key === "Escape") { start = null; voorG.innerHTML = ""; } }
+    document.addEventListener("keydown", toets);
+
+    function kiesTool(t) {
+      tool = t; start = null; voorG.innerHTML = "";
+      app.querySelectorAll(".tool").forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === t); });
+      app.querySelector("#sym-tip").textContent = tips[t];
+    }
+    app.querySelectorAll(".tool").forEach(function (b) { b.onclick = function () { kiesTool(b.getAttribute("data-t")); }; });
+    app.querySelector("#sym-undo").onclick = function () { if (hist.length) { els = JSON.parse(hist.pop()); res = null; bewaar(); teken(); app.querySelector("#sym-fb").innerHTML = ""; } };
+    app.querySelector("#sym-wis").onclick = function () { if (els.length) wijzig([]); };
+    var hulpKnop = app.querySelector("#sym-hulp");
+    hulpKnop.onclick = function () { hulp = !hulp; hulpKnop.textContent = hulp ? "Verberg voorbeeld" : (res ? "Toon oplossing" : "Toon voorbeeld"); teken(); };
+    app.querySelector("#sym-check").onclick = function () {
+      res = controleer(sym, els); teken();
+      var fb = app.querySelector("#sym-fb"), h;
+      if (res.leeg) { fb.innerHTML = "<div class='feedback bad'>Je hebt nog niets getekend.</div>"; return; }
+      if (res.allesOk) { h = "<div class='feedback ok'><b>Proficiat, je symbool is juist!</b> Probeer het nog eens zonder te kijken, of kies een ander symbool.</div>"; if (gelukt) gelukt(); }
+      else {
+        h = "<div class='feedback bad'><b>Nog niet helemaal juist.</b> Groen is juist, rood hoort er niet bij, oranje staat goed maar in de verkeerde lijnsoort.<ul>";
+        res.delen.forEach(function (x) {
+          if (x.ok) h += "<li>✓ " + esc(x.naam) + "</li>";
+          else if (x.stijl) h += "<li>✗ " + esc(x.naam) + ": staat goed, maar moet een " + (x.stijl === "s" ? "<b>streepjeslijn</b>" : "<b>volle lijn</b>") + " zijn.</li>";
+          else if (!x.optioneel) h += "<li>✗ " + esc(x.naam) + ": ontbreekt of staat niet op de juiste plaats.</li>";
+        });
+        if (res.teVeel.length) h += "<li>✗ " + res.teVeel.length + " lijn" + (res.teVeel.length > 1 ? "en horen" : " hoort") + " niet bij dit symbool (rood).</li>";
+        h += "</ul></div>";
+      }
+      fb.innerHTML = h;
+      if (!hulp) hulpKnop.textContent = "Toon oplossing";
+    };
+    kiesTool("l"); teken();
+  }
+
+  window.SymboolOefening = { open: open, controleer: controleer, samenvoegen: samenvoegen };
+})();

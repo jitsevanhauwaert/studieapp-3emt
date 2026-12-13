@@ -1,0 +1,123 @@
+/* Symbolen tekenen: de oplossingen.
+   Coördinaten: 20 = één puntje van het raster (zoals op het tekenblad), 10 = een half puntje.
+   Elk deel heeft een naam (die de leerling in de verbetering ziet) en:
+     l: volle lijnen [x1, y1, x2, y2]
+     s: streepjeslijnen [x1, y1, x2, y2]
+     c: cirkels [middelpunt x, middelpunt y, straal]
+     optioneel: true  -> telt niet als fout als het ontbreekt
+   Waar het symbool staat op het blad maakt niet uit: de app schuift de tekening zelf op de oplossing. */
+window.SYMBOLEN = [
+  // ---------- enkelpolige schakelaar (1) ----------
+  { id: "enkel-principe", groep: "Enkelpolige schakelaar (1)", soort: "Principeschema", delen: [
+    { naam: "aansluitklem L1", l: [[0, 0, 20, 0]] },
+    { naam: "mes (schuin, vrij uiteinde links onder)", l: [[20, 20, 60, 0]] },
+    { naam: "uitgangsklem", l: [[60, 0, 80, 0]] },
+    { naam: "mechanische verbinding (streepjeslijn)", s: [[40, 10, 40, 20]] },
+    { naam: "blokkeersysteem (>)", l: [[40, 20, 50, 30], [50, 30, 40, 40]] },
+    { naam: "bediening (⊥)", l: [[40, 40, 40, 50], [30, 50, 50, 50]] }
+  ] },
+  { id: "enkel-bedrading", groep: "Enkelpolige schakelaar (1)", soort: "Bedradingschema", delen: [
+    { naam: "aansluitklem L1 (boven)", l: [[60, 0, 60, 20]] },
+    { naam: "mes (schuin, scharniert onderaan)", l: [[40, 20, 60, 60]] },
+    { naam: "uitgangsklem (onder)", l: [[60, 60, 60, 80]] },
+    { naam: "mechanische verbinding (streepjeslijn)", s: [[20, 40, 50, 40]] },
+    { naam: "blokkeersysteem (v)", l: [[10, 30, 20, 40], [20, 40, 30, 30]] },
+    { naam: "bediening (⊢)", l: [[0, 30, 0, 50], [0, 40, 20, 40]] }
+  ] },
+  { id: "enkel-eenlijnig", groep: "Enkelpolige schakelaar (1)", soort: "Eendraadschema", delen: [
+    { naam: "cirkel", c: [[20, 60, 10]] },
+    { naam: "schuine lijn naar rechtsboven", l: [[30, 50, 50, 10]] },
+    { naam: "één streepje (enkelpolig)", l: [[50, 10, 60, 20]] }
+  ] },
+
+  // ---------- dubbelpolige schakelaar (2) ----------
+  { id: "dubbel-principe", groep: "Dubbelpolige schakelaar (2)", soort: "Principeschema", delen: [
+    { naam: "aansluitklem L1", l: [[0, 0, 20, 0]] },
+    { naam: "mes 1", l: [[20, 20, 60, 0]] },
+    { naam: "uitgangsklem 1", l: [[60, 0, 80, 0]] },
+    { naam: "aansluitklem L2", l: [[0, 40, 20, 40]] },
+    { naam: "mes 2", l: [[20, 60, 60, 40]] },
+    { naam: "uitgangsklem 2", l: [[60, 40, 80, 40]] },
+    { naam: "mechanische verbinding door beide messen (streepjeslijn)", s: [[40, 10, 40, 60]] },
+    { naam: "blokkeersysteem (>)", l: [[40, 60, 50, 70], [50, 70, 40, 80]] },
+    { naam: "bediening (⊥)", l: [[40, 80, 40, 90], [30, 90, 50, 90]] }
+  ] },
+  { id: "dubbel-bedrading", groep: "Dubbelpolige schakelaar (2)", soort: "Bedradingschema", delen: [
+    { naam: "aansluitklem L1", l: [[60, 0, 60, 20]] },
+    { naam: "mes 1", l: [[40, 20, 60, 60]] },
+    { naam: "uitgangsklem 1", l: [[60, 60, 60, 80]] },
+    { naam: "aansluitklem L2", l: [[100, 0, 100, 20]] },
+    { naam: "mes 2", l: [[80, 20, 100, 60]] },
+    { naam: "uitgangsklem 2", l: [[100, 60, 100, 80]] },
+    { naam: "mechanische verbinding tot aan mes 2 (streepjeslijn)", s: [[20, 40, 90, 40]] },
+    { naam: "blokkeersysteem (v)", l: [[10, 30, 20, 40], [20, 40, 30, 30]] },
+    { naam: "bediening (⊢)", l: [[0, 30, 0, 50], [0, 40, 20, 40]] }
+  ] },
+  { id: "dubbel-eenlijnig", groep: "Dubbelpolige schakelaar (2)", soort: "Eendraadschema", delen: [
+    { naam: "cirkel", c: [[20, 60, 10]] },
+    { naam: "schuine lijn naar rechtsboven", l: [[30, 50, 50, 10]] },
+    { naam: "twee streepjes (dubbelpolig)", l: [[50, 10, 60, 20], [40, 30, 50, 40]] }
+  ] },
+
+  // ---------- dubbele aansteking (5) ----------
+  { id: "dubbeleaansteking-principe", groep: "Dubbele aansteking (5)", soort: "Principeschema", delen: [
+    { naam: "aansluitklem L1 naar contact a", l: [[0, 0, 20, 0]] },
+    { naam: "verticale verbinding L1 naar contact b", l: [[0, 0, 0, 60]] },
+    { naam: "aansluitklem contact b", l: [[0, 60, 20, 60]] },
+    { naam: "mes a", l: [[20, 20, 60, 0]] },
+    { naam: "uitgangsklem a", l: [[60, 0, 80, 0]] },
+    { naam: "mes b", l: [[20, 80, 60, 60]] },
+    { naam: "uitgangsklem b", l: [[60, 60, 80, 60]] },
+    { naam: "bediening a: streepjes, > en ⊥", s: [[40, 10, 40, 20]], l: [[40, 20, 50, 30], [50, 30, 40, 40], [40, 40, 40, 50], [30, 50, 50, 50]] },
+    { naam: "bediening b: streepjes, > en ⊥", s: [[40, 70, 40, 80]], l: [[40, 80, 50, 90], [50, 90, 40, 100], [40, 100, 40, 110], [30, 110, 50, 110]] }
+  ] },
+  { id: "dubbeleaansteking-bedrading", groep: "Dubbele aansteking (5)", soort: "Bedradingschema", delen: [
+    { naam: "aansluitklem L1 en contact a (verticaal)", l: [[60, 0, 60, 40]] },
+    { naam: "verbinding bovenaan naar contact b", l: [[60, 20, 140, 20], [140, 20, 140, 40]] },
+    { naam: "mes a", l: [[40, 40, 60, 80]] },
+    { naam: "uitgangsklem a", l: [[60, 80, 60, 100]] },
+    { naam: "mes b", l: [[120, 40, 140, 80]] },
+    { naam: "uitgangsklem b", l: [[140, 80, 140, 100]] },
+    { naam: "bediening a: ⊢, v en streepjes", l: [[0, 50, 0, 70], [0, 60, 20, 60], [10, 50, 20, 60], [20, 60, 30, 50]], s: [[20, 60, 50, 60]] },
+    { naam: "bediening b: ⊢, v en streepjes", l: [[80, 50, 80, 70], [80, 60, 100, 60], [90, 50, 100, 60], [100, 60, 110, 50]], s: [[100, 60, 130, 60]] }
+  ] },
+  { id: "dubbeleaansteking-eenlijnig", groep: "Dubbele aansteking (5)", soort: "Eendraadschema", delen: [
+    { naam: "cirkel", c: [[40, 60, 10]] },
+    { naam: "schuine lijn naar linksboven met streepje", l: [[30, 50, 10, 10], [10, 10, 0, 20]] },
+    { naam: "schuine lijn naar rechtsboven met streepje", l: [[50, 50, 70, 10], [70, 10, 80, 20]] }
+  ] },
+
+  // ---------- wisselschakelaar (6) ----------
+  { id: "wissel-principe", groep: "Wisselschakelaar (6)", soort: "Principeschema", delen: [
+    { naam: "aansluitklem L1", l: [[0, 20, 20, 20]] },
+    { naam: "mes (scharniert bij L1)", l: [[20, 20, 60, 40]] },
+    { naam: "uitgangsklem onder", l: [[60, 40, 80, 40]] },
+    { naam: "uitgangsklem boven", l: [[60, 0, 80, 0]] },
+    { naam: "mechanische verbinding (streepjeslijn)", s: [[40, 30, 40, 40]] },
+    { naam: "blokkeersysteem (>)", l: [[40, 40, 50, 50], [50, 50, 40, 60]] },
+    { naam: "bediening (⊥)", l: [[40, 60, 40, 70], [30, 70, 50, 70]] }
+  ] },
+  { id: "wissel-bedrading", groep: "Wisselschakelaar (6)", soort: "Bedradingschema", delen: [
+    { naam: "klem 1 (boven links)", l: [[40, 0, 40, 20]] },
+    { naam: "klem 1' (boven rechts)", l: [[80, 0, 80, 20]] },
+    { naam: "mes (scharniert onderaan bij L1)", l: [[40, 20, 60, 60]] },
+    { naam: "aansluitklem L1 (onder)", l: [[60, 60, 60, 80]] },
+    { naam: "mechanische verbinding (streepjeslijn)", s: [[20, 40, 50, 40]] },
+    { naam: "blokkeersysteem (v)", l: [[10, 30, 20, 40], [20, 40, 30, 30]] },
+    { naam: "bediening (⊢)", l: [[0, 30, 0, 50], [0, 40, 20, 40]] }
+  ] },
+  { id: "wissel-eenlijnig", groep: "Wisselschakelaar (6)", soort: "Eendraadschema", delen: [
+    { naam: "cirkel", c: [[40, 60, 10]] },
+    { naam: "schuine lijn naar rechtsboven met streepje", l: [[50, 50, 70, 10], [70, 10, 80, 20]] },
+    { naam: "schuine lijn naar linksonder met streepje", l: [[30, 70, 10, 110], [10, 110, 0, 100]] }
+  ] },
+
+  // ---------- lamp ----------
+  { id: "lamp-principe", groep: "Lamp", soort: "Principeschema", delen: [
+    { naam: "kruisje", l: [[0, 0, 40, 40], [40, 0, 0, 40]] }
+  ] },
+  { id: "lamp-bedrading", groep: "Lamp", soort: "Bedradingschema", delen: [
+    { naam: "kader (streepjeslijn)", s: [[0, 0, 60, 0], [60, 0, 60, 60], [60, 60, 0, 60], [0, 60, 0, 0]] },
+    { naam: "kruisje in het kader", l: [[10, 10, 50, 50], [50, 10, 10, 50]] }
+  ] }
+];

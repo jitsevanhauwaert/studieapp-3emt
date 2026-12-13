@@ -41,6 +41,18 @@
         h += "<div class='chap'><div><div class='t'>" + esc(sc.titel) + "</div><div class='muted' style='font-size:14px'>" + (sc.soort === "bedrading" ? "Bedradingschema" : "Principeschema") + "</div></div><div class='row'>" + (ok ? "<span class='badge ok'>Gelukt ✓</span>" : "") + "<a class='btn' href='#/s/" + c.id + "/" + sc.id + "'>Tekenen</a></div></div>";
       });
     }
+    if (window.SYMBOLEN && window.SymboolOefening && c.id === "huisinstallatie") {
+      h += "<h2>Symbolen tekenen</h2><p class='muted' style='margin-top:-4px'>Teken zelf de symbolen op het raster en laat ze verbeteren.</p>";
+      var groepen = [];
+      window.SYMBOLEN.forEach(function (sy) { if (groepen.indexOf(sy.groep) < 0) groepen.push(sy.groep); });
+      groepen.forEach(function (gr) {
+        h += "<div class='chap'><div class='t'>" + esc(gr) + "</div><div class='row'>";
+        window.SYMBOLEN.filter(function (sy) { return sy.groep === gr; }).forEach(function (sy) {
+          h += "<a class='btn" + (store("symbool:" + sy.id) ? " ok" : " sec") + "' href='#/y/" + c.id + "/" + sy.id + "'>" + (store("symbool:" + sy.id) ? "✓ " : "") + esc(sy.soort) + "</a>";
+        });
+        h += "</div></div>";
+      });
+    }
     h += "<h2>Hoofdstukken</h2>";
     c.hoofdstukken.forEach(function (x) {
       var b = store("oef:" + c.id + ":" + x.id);
@@ -202,6 +214,10 @@
     if (p[0] === "s" && c && window.SCHEMAS) {
       var sc = window.SCHEMAS.filter(function (x) { return x.id === p[2]; })[0];
       if (sc) return window.SchemaOefening.open(app, sc, "#/c/" + c.id, function () { store("schema:" + sc.id, true); });
+    }
+    if (p[0] === "y" && c && window.SYMBOLEN) {
+      var sy = window.SYMBOLEN.filter(function (x) { return x.id === p[2]; })[0];
+      if (sy) return window.SymboolOefening.open(app, sy, "#/c/" + c.id, function () { store("symbool:" + sy.id, true); });
     }
     if (p[0] === "e" && c) {
       var ex = []; c.hoofdstukken.forEach(function (x) { ex = ex.concat(x.vragen.filter(function (v) { return v.examen; })); });

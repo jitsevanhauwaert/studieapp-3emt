@@ -65,3 +65,7 @@ a.card:hover{transform:translateY(-2px)}
 .kleur span{width:18px;height:18px;border-radius:50%;display:inline-block}
 .kleur.sel{border-color:var(--ink);font-weight:600}
 .feedback ul{margin:6px 0 0;padding-left:20px}
+.symtools{margin:8px 0;gap:6px}
+.btn.tool.sel{background:var(--accent);color:#fff}
+.btn.ok{background:#1e8c4a}
+#sym-svg{touch-action:none;cursor:crosshair}
