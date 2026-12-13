@@ -94,7 +94,8 @@ window.CURSUSSEN.push({
         { voor: "Minimum draaddoorsnede en maximum automaat bij een lichtschakeling?", achter: "1,5 mm² en maximum 16 A." },
         { voor: "2 lampen die tegelijk op volle sterkte branden: hoe aansluiten?", achter: "Parallel." },
         { voor: "Welke draden gaan altijd naar een lichtpunt?", achter: "Schakeldraad, nulleider (blauw) en beschermgeleider (geel/groen): 2+PE." },
-        { voor: "Tekenen op het examen: waar let je op?", achter: "Lat gebruiken, rechte lijnen die aansluiten, haaks en evenwijdig, juiste kleuren, klemnummers, coderingen (S1, E1, F1), alle aftakkingen, het leidingschema volgen en alle gevraagde schema's tekenen." }
+        { voor: "Tekenen op het examen: waar let je op?", achter: "Lat gebruiken, rechte lijnen die aansluiten, haaks en evenwijdig, juiste kleuren, klemnummers, coderingen (S1, E1, F1), alle aftakkingen, het leidingschema volgen en alle gevraagde schema's tekenen." },
+        { voor: "Beveiliging van een lichtkring: smeltveiligheid of automaat?", achter: "Smeltveiligheid: 10 A.\nAutomaat: 16 A." }
       ],
       vragen: [
         { type: "meerkeuze", vraag: "Je wil in een badkamer het licht bedienen vanop één plaats. Welke schakeling?", opties: ["Enkelpolige", "Dubbelpolige", "Dubbele aansteking", "Wisselschakeling"], juist: 1, uitleg: "In vochtige ruimtes is de dubbelpolige schakeling aanbevolen." },
@@ -117,7 +118,9 @@ window.CURSUSSEN.push({
         { type: "meerkeuze", examen: true, vraag: "Je maakt een schakeling voor een badkamer met 2 lampen die samen aan en uit gaan. Wat gebruik je?", opties: ["Een dubbelpolige schakelaar met de 2 lampen parallel", "Een dubbele aansteking", "Een enkelpolige schakelaar met de lampen in serie", "Een wisselschakeling"], juist: 0, uitleg: "Badkamer = vochtige ruimte = dubbelpolig. Lampen die samen branden staan parallel." },
         { type: "meerkeuze", examen: true, vraag: "Je wil vanop 1 plaats 2 lampen gelijktijdig OF afzonderlijk bedienen. Welke schakeling?", opties: ["Enkelpolige", "Dubbelpolige", "Dubbele aansteking", "Wisselschakeling"], juist: 2 },
         { type: "meerkeuze", examen: true, vraag: "Hoeveel draden liggen minimum in de leiding naar de lamp E1?", img: "img/huis/schema_leiding.png", opties: ["2", "2+PE", "3", "3+PE"], juist: 1, uitleg: "Naar een lichtpunt gaan de schakeldraad, de nulleider en de beschermgeleider: 2+PE." },
-        { type: "meerkeuze", examen: true, vraag: "Hoeveel draden liggen minimum in de leiding naar de enkelpolige schakelaar S1?", img: "img/huis/schema_leiding.png", opties: ["2", "2+PE", "3", "4"], juist: 0, uitleg: "Naar een enkelpolige schakelaar: de lijndraad en de schakeldraad." }
+        { type: "meerkeuze", examen: true, vraag: "Hoeveel draden liggen minimum in de leiding naar de enkelpolige schakelaar S1?", img: "img/huis/schema_leiding.png", opties: ["2", "2+PE", "3", "4"], juist: 0, uitleg: "Naar een enkelpolige schakelaar: de lijndraad en de schakeldraad." },
+        { type: "meerkeuze", examen: true, vraag: "Een lichtkring wordt beveiligd met een SMELTVEILIGHEID. Welke waarde?", opties: ["6 A", "10 A", "16 A", "20 A"], juist: 1, uitleg: "Smeltveiligheid 10 A, automaat 16 A." },
+        { type: "koppel", examen: true, vraag: "Koppel de beveiliging van een lichtkring aan de juiste waarde.", paren: [["Smeltveiligheid", "10 A"], ["Automaat", "16 A"]] }
       ]
     },
     {
