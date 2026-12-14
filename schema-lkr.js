@@ -93,7 +93,8 @@
         "<table class='lk-tabel' id='f-dozen'></table><button class='btn sec klein' id='f-doosplus'>+ Aftakdoos</button><table class='lk-tabel' id='f-buizen'></table><button class='btn sec klein' id='f-buisplus'>+ Buis</button>" : "") +
       "<div class='row' style='margin-top:12px'><button class='btn' id='f-bewaar'>Opslaan op deze computer</button><button class='btn sec' id='f-kopie'>Kopie maken als nieuwe oefening</button>" +
       (origineel(s.id) ? "<button class='btn sec' id='f-herstel'>Origineel terugzetten</button>" : "") + "<button class='btn sec' id='f-weg'>Oefening verwijderen</button></div><div id='f-fb'></div></div>" +
-      "<h2>Voorbeeld (zoals de leerlingen het zien)</h2><div class='muted'>Teken hier een oplossing en klik op Controleer om de verbetering te testen. Dit voorbeeld past zich aan terwijl je het formulier wijzigt.</div><div id='lk-voorbeeld' class='lk-voorbeeld'></div>";
+      "<h2>Voorbeeld (zoals de leerlingen het zien)</h2><div class='row'><button class='btn' id='m-sleep'>✥ Onderdelen verslepen</button><button class='btn sec' id='m-test'>✎ Oplossing tekenen en testen</button></div>" +
+      "<div class='muted' id='m-uitleg'></div><div id='lk-voorbeeld' class='lk-voorbeeld'></div>";
     var $ = function (q) { return app.querySelector(q); };
     $("#f-titel").value = s.titel; $("#f-opdracht").value = s.opdracht || "";
     $("#f-afL").checked = (s.afschakelen || ["L"]).indexOf("L") >= 0; $("#f-afN").checked = (s.afschakelen || []).indexOf("N") >= 0;
@@ -125,7 +126,52 @@
       koppel();
     }
     var wacht = null;
-    function voorbeeld() { clearTimeout(wacht); wacht = setTimeout(function () { window.SchemaOefening.open($("#lk-voorbeeld"), kloon(s), "#/lk/schemas"); }, 250); }
+    var sleepModus = true;
+    function toon() { window.SchemaOefening.open($("#lk-voorbeeld"), kloon(s), "#/lk/schemas"); sleepbaar(); }
+    function voorbeeld() { clearTimeout(wacht); wacht = setTimeout(toon, 250); }
+    function modus(sl) {
+      sleepModus = sl; $("#m-sleep").className = "btn" + (sl ? "" : " sec"); $("#m-test").className = "btn" + (sl ? " sec" : "");
+      $("#m-uitleg").innerHTML = sl ? "Sleep een schakelaar, lamp of aftakdoos met de muis naar een andere plaats, op het schema of op het leidingschema. Op het leidingschema verplaats je zo de aftakdoos. De tabel hierboven past zich vanzelf aan." : "Teken nu een oplossing zoals een leerling en klik op Controleer om de verbetering te testen.";
+      $("#lk-voorbeeld").classList.toggle("sleep", sl); toon();
+    }
+    $("#m-sleep").onclick = function () { modus(true); }; $("#m-test").onclick = function () { modus(false); };
+    // onderdelen en aftakdozen verslepen op het tekenvlak en op het leidingschema
+    function sleepbaar() {
+      if (!sleepModus) return;
+      var SO = window.SchemaOefening;
+      [["svg", false], ["leiding", true]].forEach(function (paar) {
+        var svg = document.getElementById(paar[0]); if (!svg) return;
+        var opLeiding = paar[1], greep = null, spook = null;
+        function pt(e) { var q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY; q = q.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, q.y]; }
+        function kies(p) {
+          if (opLeiding && s.leiding) { var dz = s.leiding.dozen.filter(function (d) { return Math.hypot(d.x - p[0], d.y - p[1]) < 30; })[0]; if (dz) return { obj: dz, r: [dz.x - 22, dz.y - 22, dz.x + 22, dz.y + 22] }; }
+          var m = SO.model(s), z = SO.zones(s, m, []), hit = null;
+          z.forEach(function (q) { if (!hit && q.id !== "bron" && p[0] >= q.r[0] && p[0] <= q.r[2] && p[1] >= q.r[1] && p[1] <= q.r[3]) hit = q; });
+          if (!hit) return null;
+          return { obj: s.onderdelen.filter(function (o) { return o.id === hit.id; })[0], r: hit.r };
+        }
+        svg.addEventListener("pointerdown", function (e) {
+          var p = pt(e), g = kies(p); if (!g || !g.obj) return;
+          e.preventDefault(); e.stopPropagation(); svg.setPointerCapture(e.pointerId);
+          greep = { g: g, start: p, x: g.obj.x, y: g.obj.y };
+          spook = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          spook.setAttribute("fill", "rgba(255,190,40,.25)"); spook.setAttribute("stroke", "#c07a00"); spook.setAttribute("stroke-width", opLeiding ? 4 : 2); spook.setAttribute("stroke-dasharray", "6 4");
+          svg.appendChild(spook); beweeg(e);
+        }, true);
+        function beweeg(e) {
+          if (!greep) return; var p = pt(e), dx = Math.round((p[0] - greep.start[0]) / 20) * 20, dy = Math.round((p[1] - greep.start[1]) / 20) * 20, r = greep.g.r;
+          greep.dx = dx; greep.dy = dy;
+          spook.setAttribute("x", Math.min(r[0], r[2]) + dx); spook.setAttribute("y", Math.min(r[1], r[3]) + dy); spook.setAttribute("width", Math.abs(r[2] - r[0])); spook.setAttribute("height", Math.abs(r[3] - r[1]));
+        }
+        svg.addEventListener("pointermove", beweeg, true);
+        svg.addEventListener("pointerup", function (e) {
+          if (!greep) return; e.stopPropagation();
+          var o = greep.g.obj; o.x = Math.max(20, Math.min(880, greep.x + (greep.dx || 0))); o.y = Math.max(20, Math.min(540, greep.y + (greep.dy || 0)));
+          greep = null; tabellen(); toon();
+        }, true);
+        svg.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); }, true);
+      });
+    }
     function hernoem(oud, nieuw) {
       if (s.lampen && s.lampen[oud] !== undefined) { s.lampen[nieuw] = s.lampen[oud]; delete s.lampen[oud]; }
       Object.keys(s.lampen || {}).forEach(function (l) { var v = s.lampen[l]; if (v === oud || v.indexOf(oud + ".") === 0) s.lampen[l] = nieuw + v.slice(oud.length); });
@@ -140,6 +186,7 @@
           else { o[k] = getal(el.value); el.value = o[k]; }
           voorbeeld();
         };
+        if (el.type === "number") el.oninput = function () { var v = +el.value; if (v >= 20 && v % 20 === 0) { s.onderdelen[+el.getAttribute("data-o")][el.getAttribute("data-k")] = v; voorbeeld(); } };
       });
       app.querySelectorAll("[data-oweg]").forEach(function (b) { b.onclick = function () {
         var o = s.onderdelen[+b.getAttribute("data-oweg")]; s.onderdelen.splice(+b.getAttribute("data-oweg"), 1);
@@ -211,8 +258,7 @@
       var b = $("#f-weg"); if (!b.dataset.zeker) { b.dataset.zeker = 1; b.textContent = "Klik nog eens om te verwijderen"; return; }
       window.SCHEMAS.splice(idx, 1); bewaarAlles(); location.hash = "#/lk/schemas";
     };
-    tabellen();
-    window.SchemaOefening.open($("#lk-voorbeeld"), kloon(s), "#/lk/schemas");
+    tabellen(); modus(true);
   }
 
   window.SchemaLeerkracht = { open: function (app, id) { if (id) bewerk(app, decodeURIComponent(id)); else overzicht(app); }, bestand: bestand, pasToe: pasToe };
