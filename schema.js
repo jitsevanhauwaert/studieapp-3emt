@@ -51,7 +51,6 @@
       knoppen: [], contacten: function () { return []; },
       teken: function (g, o, sim, s) {
         if (s.soort === "bedrading") {
-          rect(g, 100, 20, 160, 140, "none", "#aaa");
           [["Pe", 40, "#2e9e3e", 240], ["N", 60, "#1f5fbf", 180], ["L", 80, ZW, 140]].forEach(function (r) {
             tekst(g, 2, r[1] + 5, r[0], 13, r[2], 700); lijn(g, 22, r[1], r[3], r[1], r[2], 2.2);
           });
@@ -456,8 +455,13 @@
   function permutaties(n) { if (n <= 1) return [n ? [0] : []]; var uit = []; permutaties(n - 1).forEach(function (p) { for (var i = 0; i <= p.length; i++) { var q = p.slice(); q.splice(i, 0, n - 1); uit.push(q); } }); return uit; }
   function controleerLeiding(s, m, draden, dozen) {
     var L = s.leiding, nD = L.dozen.length;
-    if (!dozen.length) return ["Teken de aftakdoos" + (nD > 1 ? "sen" : "") + " zoals op het leidingschema: kies Aftakdoos en klik op 2 hoeken."];
-    if (dozen.length !== nD) return ["Op het leidingschema staan " + nD + " aftakdoos" + (nD > 1 ? "sen" : "") + ", jij tekende er " + dozen.length + "."];
+    // het kader rond F1 tekenen de leerlingen zelf; het telt niet als aftakdoos
+    var f1 = dozen.filter(function (r) { return binnen(r, 140, 100) && binnen(r, 180, 100); });
+    dozen = dozen.filter(function (r) { return f1.indexOf(r) < 0; });
+    var f1fout = f1.length ? [] : ["Teken ook het kader (streep-punt) rond F1, zoals op het leidingschema. Kies Aftakdoos en klik op 2 hoeken rond de automaat."];
+    if (!dozen.length && !nD) return f1fout;
+    if (!dozen.length) return f1fout.concat(["Teken de aftakdoos" + (nD > 1 ? "sen" : "") + " zoals op het leidingschema: kies Aftakdoos en klik op 2 hoeken."]);
+    if (dozen.length !== nD) return f1fout.concat(["Op het leidingschema staan " + nD + " aftakdoos" + (nD > 1 ? "sen" : "") + ", jij tekende er " + dozen.length + "."]);
     var z = zones(s, m, dozen), routes = draden.map(function (d) { return route(z, [m.pos[d.a]].concat(d.pts || [], [m.pos[d.b]])); });
     function naam(id) { return id === "bron" ? "F1" : /^D/.test(id) ? (nD > 1 ? "aftakdoos " + id : "de aftakdoos") : id; }
     var beste = null;
@@ -480,7 +484,7 @@
       fout = fout.filter(function (f, i) { return fout.indexOf(f) === i; });
       if (!beste || fout.length < beste.length) beste = fout;
     });
-    return beste;
+    return f1fout.concat(beste);
   }
   // het leidingschema zelf: eendraads symbolen op dezelfde plaats als op het tekenvlak
   function tekenLeiding(svg, s) {
@@ -536,7 +540,7 @@
     herModel();
 
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(s.titel) + "</h1>" + (LD ? "<div class='schema-kop'><div>" : "") + "<p>" + esc(s.opdracht) + "</p>" +
-      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een aansluitklem (het uiteinde van een symbool, dat geel kleurt als je er met de muis over gaat), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg)." + (LD ? "</div><div class='schema-uitleg muted'><b>Leidingschema:</b> teken met <b>Aftakdoos</b> de aftakdoos (klik op 2 hoeken) en laat elke draad door de buizen lopen. Aftakken doe je in de aftakdoos: kies <b>Aftakpunt</b>, klik op een puntje in de doos en verbind er je draden aan." : "") + "</div>" +
+      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een aansluitklem (het uiteinde van een symbool, dat geel kleurt als je er met de muis over gaat), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg)." + (LD ? "</div><div class='schema-uitleg muted'><b>Leidingschema:</b> teken met <b>Aftakdoos</b> het kader rond F1 en de aftakdoos (klik telkens op 2 hoeken) en laat elke draad door de buizen lopen. Aftakken doe je in de aftakdoos: kies <b>Aftakpunt</b>, klik op een puntje in de doos en verbind er je draden aan." : "") + "</div>" +
       (LD ? "</div><div class='leiding-wrap'><div class='leiding-titel'>Leidingschema</div><svg id='leiding' viewBox='0 0 900 560' role='img' aria-label='Leidingschema'></svg></div></div>" : "") +
       "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "<button class='kleur' id='puntknop' title='Aftakpunt zetten of weghalen'><span style='background:#222;border-radius:50%;width:10px;height:10px'></span>Aftakpunt</button>" + (LD ? "<button class='kleur' id='doosknop' title='Aftakdoos tekenen of weghalen'><span style='border:2px dashed #222;border-radius:2px;width:12px;height:10px'></span>Aftakdoos</button>" : "") + "</div>" +
       "<div class='schema-wrap'><svg id='svg' viewBox='0 0 900 560' role='img' aria-label='Schema'></svg></div>" +

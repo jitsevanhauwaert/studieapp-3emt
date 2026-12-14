@@ -32,7 +32,7 @@ window.SCHEMAS = [
   },
   {
     id: "enkelpolig-bedrading", titel: "Enkelpolige schakeling – bedradingschema", soort: "bedrading",
-    opdracht: "Vanop 1 plaats 1 lichtpunt bedienen in een droog lokaal. Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken de aftakdoos en volg de buizen van het leidingschema.",
+    opdracht: "Vanop 1 plaats 1 lichtpunt bedienen in een droog lokaal. Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken het kader rond F1 en de aftakdoos, en volg de buizen van het leidingschema.",
     onderdelen: [
       { id: "bron", type: "bron", x: 0, y: 0 },
       { id: "S1", type: "enkel", x: 160, y: 440 },
@@ -53,7 +53,7 @@ window.SCHEMAS = [
   },
   {
     id: "dubbelpolig-bedrading", titel: "Dubbelpolige schakeling – bedradingschema", soort: "bedrading",
-    opdracht: "Vanop 1 plaats 1 lichtpunt bedienen in een vochtige ruimte. Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken de aftakdoos en volg de buizen van het leidingschema.",
+    opdracht: "Vanop 1 plaats 1 lichtpunt bedienen in een vochtige ruimte. Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken het kader rond F1 en de aftakdoos, en volg de buizen van het leidingschema.",
     onderdelen: [
       { id: "bron", type: "bron", x: 0, y: 0 },
       { id: "S1", type: "dubbel", x: 180, y: 440 },
@@ -86,7 +86,7 @@ window.SCHEMAS = [
   },
   {
     id: "dubbele-aansteking-bedrading", titel: "Dubbele aansteking – bedradingschema", soort: "bedrading",
-    opdracht: "Vanop 1 plaats 2 lichtpunten afzonderlijk bedienen (knop a = E1, knop b = E2). Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken de aftakdoos en volg de buizen van het leidingschema.",
+    opdracht: "Vanop 1 plaats 2 lichtpunten afzonderlijk bedienen (knop a = E1, knop b = E2). Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken het kader rond F1 en de aftakdoos, en volg de buizen van het leidingschema.",
     onderdelen: [
       { id: "bron", type: "bron", x: 0, y: 0 },
       { id: "S1", type: "dubbeleaansteking", x: 200, y: 440 },
@@ -109,7 +109,7 @@ window.SCHEMAS = [
   },
   {
     id: "wissel-bedrading", titel: "Wisselschakeling – bedradingschema", soort: "bedrading",
-    opdracht: "Vanop 2 plaatsen 1 lichtpunt bedienen. Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken de aftakdoos en volg de buizen van het leidingschema.",
+    opdracht: "Vanop 2 plaatsen 1 lichtpunt bedienen. Vertrek aan F1 en vergeet de beschermgeleider niet. Gebruik de juiste kleuren. Teken het kader rond F1 en de aftakdoos, en volg de buizen van het leidingschema.",
     onderdelen: [
       { id: "bron", type: "bron", x: 0, y: 0 },
       { id: "S1", type: "wissel", x: 160, y: 440 },
