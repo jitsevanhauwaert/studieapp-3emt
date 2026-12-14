@@ -15,8 +15,8 @@
   // lijnen die in elkaars verlengde liggen en elkaar raken, worden één lijn (zelfde stijl)
   function samenvoegen(els) {
     var alle = els.map(function (e, i) { return Object.assign({}, e, { idx: [i] }); });
-    var segs = alle.filter(function (e) { return e.t !== "c" && lengte(e) > 0; });
-    var rest = alle.filter(function (e) { return e.t === "c"; });
+    var segs = alle.filter(function (e) { return e.t !== "c" && e.t !== "x" && lengte(e) > 0; });
+    var rest = alle.filter(function (e) { return e.t === "c" || e.t === "x"; });
     var veranderd = true;
     while (veranderd) {
       veranderd = false;
@@ -86,9 +86,10 @@
 
   // controleer een tekening; geeft per deel ok/fout, stijlfouten en overbodige lijnen
   function controleer(sym, getekend) {
-    var opl = oplossingElementen(sym), tek = samenvoegen(getekend);
+    var opl = oplossingElementen(sym), alle = samenvoegen(getekend);
+    var tek = alle.filter(function (e) { return e.t !== "x"; }), lt = alle.filter(function (e) { return e.t === "x"; });
     var res = { delen: sym.delen.map(function (dl) { return { naam: dl.naam, ok: true, stijl: false, optioneel: !!dl.optioneel }; }), teVeel: [], stijlFout: [], juist: [], ox: 0, oy: 0, tek: tek };
-    if (!tek.length) { res.delen.forEach(function (x) { x.ok = false; }); res.leeg = true; return res; }
+    if (!tek.length) { res.delen.forEach(function (x) { x.ok = false; }); res.leeg = true; res.letters = []; res.letterTeVeel = []; res.letterJuist = []; return res; }
     var v = besteVerschuiving(opl, tek); res.ox = v.ox; res.oy = v.oy;
     var r = koppel(opl, tek, v.ox, v.oy, true);
     // lijnen op de juiste plaats maar in de verkeerde stijl (vol ↔ streepjes)
@@ -100,7 +101,17 @@
     Object.keys(r2.mt).forEach(function (a) { var t = opl[restO[a]], s = tek[restT[r2.mt[a]]]; res.delen[t.deel].stijl = t.t; stijlT[restT[r2.mt[a]]] = 1; res.stijlFout.push(s); });
     opl.forEach(function (t, i) { if (r.mt[i] == null) res.delen[t.deel].ok = false; });
     tek.forEach(function (s, j) { if (r.ms[j] != null) res.juist.push(s); else if (!stijlT[j]) res.teVeel.push(s); });
-    res.allesOk = res.delen.every(function (x) { return x.ok || x.optioneel; }) && !res.teVeel.length;
+    // letters (L1, L2, S): juiste letter binnen anderhalf puntje van de juiste plaats
+    res.letters = (sym.letters || []).map(function (q) { return { v: q[0], ok: false, x: q[1], y: q[2] }; });
+    res.letterTeVeel = []; res.letterJuist = [];
+    var gebruikt = {};
+    res.letters.forEach(function (q) {
+      var best = -1, bd = 31;
+      lt.forEach(function (e, j) { if (gebruikt[j] || e.v !== q.v) return; var a = d(q.x + v.ox, q.y + v.oy, e.x, e.y); if (a < bd) { bd = a; best = j; } });
+      if (best >= 0) { gebruikt[best] = 1; q.ok = true; res.letterJuist.push(lt[best]); }
+    });
+    lt.forEach(function (e, j) { if (!gebruikt[j]) res.letterTeVeel.push(e); });
+    res.allesOk = res.delen.every(function (x) { return x.ok || x.optioneel; }) && !res.teVeel.length && res.letters.every(function (q) { return q.ok; }) && !res.letterTeVeel.length;
     return res;
   }
 
@@ -108,13 +119,15 @@
   function el(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
   function tekenEl(g, e, kleur, breed, extra) {
     var n;
-    if (e.t === "c") n = el("circle", { cx: e.cx, cy: e.cy, r: e.r, fill: "none", stroke: kleur, "stroke-width": breed });
+    if (e.t === "x") { n = el("text", { x: e.x, y: e.y, fill: kleur, "font-size": 15, "font-weight": 700, "text-anchor": "middle", "dominant-baseline": "central", "font-family": "Segoe UI, sans-serif" }); n.textContent = e.v; }
+    else if (e.t === "c") n = el("circle", { cx: e.cx, cy: e.cy, r: e.r, fill: "none", stroke: kleur, "stroke-width": breed });
     else n = el("line", { x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, stroke: kleur, "stroke-width": breed, "stroke-linecap": "round" });
     if (e.t === "s") n.setAttribute("stroke-dasharray", "4 3");
     if (extra) for (var k in extra) n.setAttribute(k, extra[k]);
     g.appendChild(n); return n;
   }
   function afstandTot(e, x, y) {
+    if (e.t === "x") return Math.max(0, d(e.x, e.y, x, y) - 6);
     if (e.t === "c") return Math.abs(d(e.cx, e.cy, x, y) - e.r);
     var dx = e.x2 - e.x1, dy = e.y2 - e.y1, L2 = dx * dx + dy * dy, t = L2 ? ((x - e.x1) * dx + (y - e.y1) * dy) / L2 : 0;
     t = Math.max(0, Math.min(1, t)); return d(e.x1 + dx * t, e.y1 + dy * t, x, y);
@@ -129,7 +142,7 @@
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(sym.groep) + "</h1>" +
       "<p class='muted' style='margin-top:-6px'>Teken het symbool voor het <b>" + esc(sym.soort.toLowerCase()) + "</b>. Waar je tekent op het blad maakt niet uit. Eén puntje van het raster is één puntje op je tekenblad.</p>" +
       "<div class='row symtools'>" +
-      "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button><button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
+      "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button>" + (sym.letters ? "<button class='btn sec tool' data-t='x:L1'>L1</button>" + (sym.letters.some(function (q) { return q[0] === "L2"; }) ? "<button class='btn sec tool' data-t='x:L2'>L2</button>" : "") + "<button class='btn sec tool' data-t='x:S'>S</button>" : "") + "<button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
       "<span style='flex:1'></span><button class='btn sec' id='sym-undo'>Ongedaan maken</button><button class='btn sec' id='sym-wis'>Alles wissen</button></div>" +
       "<div class='schema-wrap'><svg id='sym-svg' viewBox='0 0 " + B + " " + H + "'></svg></div>" +
       "<p class='muted' id='sym-tip' style='font-size:14px'></p>" +
@@ -154,6 +167,8 @@
         res.juist.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.ok; }); });
         res.teVeel.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.fout; }); });
         res.stijlFout.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.stijl; }); });
+        res.letterJuist.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.ok; }); });
+        res.letterTeVeel.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.fout; }); });
       }
       els.forEach(function (e, i) { tekenEl(tekG, e, kleur[i] || KL.gewoon, 2.2); });
       if (hulp) {
@@ -163,6 +178,7 @@
           var e = t.t === "c" ? { t: "c", cx: t.cx + ox, cy: t.cy + oy, r: t.r } : { t: t.t, x1: t.x1 + ox, y1: t.y1 + oy, x2: t.x2 + ox, y2: t.y2 + oy };
           tekenEl(hulpG, e, KL.hulp, 5, { opacity: 0.35 });
         });
+        (sym.letters || []).forEach(function (q) { tekenEl(hulpG, { t: "x", v: q[0], x: q[1] + ox, y: q[2] + oy }, KL.hulp, 1, { opacity: 0.6 }); });
       }
     }
     function punt(ev) {
@@ -178,12 +194,14 @@
     function voorbeeld(p) {
       voorG.innerHTML = "";
       if (tool === "g") return;
+      if (tool.indexOf("x:") === 0) { tekenEl(voorG, { t: "x", v: tool.slice(2), x: p[0], y: p[1] }, KL.hulp, 1, { opacity: 0.7 }); return; }
       voorG.appendChild(el("circle", { cx: p[0], cy: p[1], r: 2.2, fill: KL.hulp }));
       if (start) { var e = maak(start, p); if (e) tekenEl(voorG, e, KL.hulp, 2, { opacity: 0.8 }); voorG.appendChild(el("circle", { cx: start[0], cy: start[1], r: 2.2, fill: KL.hulp })); }
     }
     svg.addEventListener("pointerdown", function (ev) {
       ev.preventDefault();
       var p = punt(ev);
+      if (tool.indexOf("x:") === 0) { wijzig(els.concat([{ t: "x", v: tool.slice(2), x: p[0], y: p[1] }])); return; }
       if (tool === "g") {
         var best = -1, bd = 6;
         els.forEach(function (e, i) { var a = afstandTot(e, p[2], p[3]); if (a < bd) { bd = a; best = i; } });
@@ -208,7 +226,7 @@
     function kiesTool(t) {
       tool = t; start = null; voorG.innerHTML = "";
       app.querySelectorAll(".tool").forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === t); });
-      app.querySelector("#sym-tip").textContent = tips[t];
+      app.querySelector("#sym-tip").textContent = t.indexOf("x:") === 0 ? "Klik waar de letter " + t.slice(2) + " moet staan." : tips[t];
     }
     app.querySelectorAll(".tool").forEach(function (b) { b.onclick = function () { kiesTool(b.getAttribute("data-t")); }; });
     app.querySelector("#sym-undo").onclick = function () { if (hist.length) { els = JSON.parse(hist.pop()); res = null; bewaar(); teken(); app.querySelector("#sym-fb").innerHTML = ""; } };
@@ -227,6 +245,8 @@
           else if (x.stijl) h += "<li>✗ " + esc(x.naam) + ": staat goed, maar moet een " + (x.stijl === "s" ? "<b>streepjeslijn</b>" : "<b>volle lijn</b>") + " zijn.</li>";
           else if (!x.optioneel) h += "<li>✗ " + esc(x.naam) + ": ontbreekt of staat niet op de juiste plaats.</li>";
         });
+        res.letters.forEach(function (q) { h += q.ok ? "<li>✓ letter " + q.v + "</li>" : "<li>✗ letter " + q.v + ": ontbreekt of staat niet op de juiste plaats.</li>"; });
+        if (res.letterTeVeel.length) h += "<li>✗ " + res.letterTeVeel.map(function (e) { return e.v; }).join(", ") + ": hoort hier niet (rood).</li>";
         if (res.teVeel.length) h += "<li>✗ " + res.teVeel.length + " lijn" + (res.teVeel.length > 1 ? "en horen" : " hoort") + " niet bij dit symbool (rood).</li>";
         h += "</ul></div>";
       }
