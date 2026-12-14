@@ -4,6 +4,7 @@
      l: volle lijnen [x1, y1, x2, y2]
      s: streepjeslijnen [x1, y1, x2, y2]
      v: lijnen die vol of als streepjeslijn mogen (getoond als streepjeslijn)
+     p: aftakpunten [x, y]
      c: cirkels [middelpunt x, middelpunt y, straal]
      optioneel: true  -> telt niet als fout als het ontbreekt
    letters: [[tekst, x, y, klem], ...] = L1, L2, S of E1. x, y = waar de letter in de oplossing getoond wordt.
@@ -67,6 +68,7 @@ window.SYMBOLEN = [
   { id: "dubbeleaansteking-principe", letters: [["L1", -10, -10, [0, 0, 20, 0]], ["S", 90, 75]], groep: "Dubbele aansteking (5)", soort: "Principeschema", delen: [
     { naam: "aansluitklem L1 naar contact a", l: [[0, 0, 20, 0]] },
     { naam: "verticale verbinding L1 naar contact b", l: [[0, 0, 0, 60]] },
+    { naam: "aftakpunt waar L1 aftakt naar beide contacten", p: [[0, 0]] },
     { naam: "aansluitklem contact b", l: [[0, 60, 20, 60]] },
     { naam: "mes a", l: [[20, 20, 60, 0]] },
     { naam: "uitgangsklem a", l: [[60, 0, 80, 0]] },
@@ -78,6 +80,7 @@ window.SYMBOLEN = [
   { id: "dubbeleaansteking-bedrading", letters: [["L1", 75, 5, [60, 0, 60, 20]], ["S", 155, 90]], groep: "Dubbele aansteking (5)", soort: "Bedradingschema", delen: [
     { naam: "aansluitklem L1 en contact a (verticaal)", l: [[60, 0, 60, 40]] },
     { naam: "verbinding bovenaan naar contact b", l: [[60, 20, 140, 20], [140, 20, 140, 40]] },
+    { naam: "aftakpunt waar L1 aftakt naar contact b", p: [[60, 20]] },
     { naam: "mes a", l: [[40, 40, 60, 80]] },
     { naam: "uitgangsklem a", l: [[60, 80, 60, 100]] },
     { naam: "mes b", l: [[120, 40, 140, 80]] },
