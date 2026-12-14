@@ -120,10 +120,10 @@ window.SYMBOLEN = [
   ] },
 
   // ---------- lamp ----------
-  { id: "lamp-principe", letters: [["E1", 50, 50]], groep: "Lamp", soort: "Meerdraads", delen: [
+  { id: "lamp-principe", letters: [["E1", 50, 50]], groep: "Lamp", soort: "Meerdraads principeschema", delen: [
     { naam: "kruisje", l: [[0, 0, 40, 40], [40, 0, 0, 40]] }
   ] },
-  { id: "lamp-bedrading", letters: [["E1", 70, 70]], groep: "Lamp", soort: "Meerdraads met kader", delen: [
+  { id: "lamp-bedrading", letters: [["E1", 70, 70]], groep: "Lamp", soort: "Meerdraads bedradingschema", delen: [
     { naam: "kader (streepjeslijn)", s: [[0, 0, 60, 0], [60, 0, 60, 60], [60, 60, 0, 60], [0, 60, 0, 0]] },
     { naam: "kruisje in het kader", l: [[10, 10, 50, 50], [50, 10, 10, 50]] }
   ] }

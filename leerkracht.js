@@ -6,7 +6,7 @@
   var S = window.SymboolOefening; if (!S) return;
   var H = S.hulp, B = H.B, HH = H.H, SNAP = H.SNAP, esc = H.esc, d = H.d;
   var KLEUREN = ["#1f5fbf", "#d62828", "#1e8c4a", "#e07b00", "#8e44ad", "#00838f", "#8b5a2b", "#c2185b", "#455a64", "#6d8b00"];
-  var SOORTEN = ["Meerdraads (horizontaal)", "Meerdraads (verticaal)", "Eendraads", "Meerdraads", "Meerdraads met kader"];
+  var SOORTEN = ["Meerdraads (horizontaal)", "Meerdraads (verticaal)", "Eendraads", "Meerdraads principeschema", "Meerdraads bedradingschema"];
   var LETTERS = ["L1", "L2", "S", "E1"];
 
   function bewaarEigen(id, sym) {
@@ -128,7 +128,8 @@
     var soortOpties = SOORTEN.concat(SOORTEN.indexOf(sym.soort) < 0 ? [sym.soort] : []);
     app.innerHTML = "<a class='back' href='#/lk'>← Alle oplossingen</a><h1>Oplossing bewerken</h1>" +
       "<div class='row' style='gap:10px;flex-wrap:wrap'><label>Symbool <input id='lk-groep' value='" + esc(sym.groep) + "' style='font:inherit;padding:6px;width:260px'></label>" +
-      "<label>Schema <select id='lk-soort' style='font:inherit;padding:6px'>" + soortOpties.map(function (x) { return "<option" + (x === sym.soort ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select></label></div>" +
+      "<label>Soort <input id='lk-soort' list='lk-soorten' value='" + esc(sym.soort) + "' style='font:inherit;padding:6px;width:260px'></label><datalist id='lk-soorten'>" + soortOpties.map(function (x) { return "<option value='" + esc(x) + "'>"; }).join("") + "</datalist>" +
+      "<span class='muted' style='font-size:13px'>Beide namen kan je vrij aanpassen. Leerlingen zien ze op de knoppen en boven de oefening. Begint de soort met \"Meerdraads (\", dan keurt de app de horizontale en de verticale stand van dezelfde schakelaar allebei goed.</span></div>" +
       "<div class='row symtools'>" +
       "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='v'>╌ Vol of streepjes</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button><button class='btn sec tool' data-t='p'>● Aftakpunt</button>" +
       LETTERS.map(function (t) { return "<button class='btn sec tool' data-t='x:" + t + "'>" + t + "</button>"; }).join("") +
@@ -251,7 +252,7 @@
       // alles terugschuiven zodat het symbool linksboven begint
       var mx = 1e9, my = 1e9;
       lijnen.forEach(function (e) { (e.t === "c" || e.t === "p" ? [[e.cx - e.r, e.cy - e.r]] : [[e.x1, e.y1], [e.x2, e.y2]]).forEach(function (p) { mx = Math.min(mx, p[0]); my = Math.min(my, p[1]); }); });
-      var nieuwSym = { id: sym.id, groep: app.querySelector("#lk-groep").value.trim() || "Symbool", soort: app.querySelector("#lk-soort").value, letters: [], delen: [] };
+      var nieuwSym = { id: sym.id, groep: app.querySelector("#lk-groep").value.trim() || "Symbool", soort: app.querySelector("#lk-soort").value.trim() || "Meerdraads (horizontaal)", letters: [], delen: [] };
       var leeg = [];
       namen.forEach(function (nm, i) {
         var dl = { naam: nm.trim() || ("onderdeel " + (i + 1)) };

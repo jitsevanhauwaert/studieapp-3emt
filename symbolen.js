@@ -490,6 +490,10 @@
       lijst = lijst.map(function (sy) { return eigen[sy.id] !== undefined ? eigen[sy.id] : sy; }).filter(Boolean);
       Object.keys(eigen).forEach(function (id) { if (eigen[id] && !lijst.some(function (sy) { return sy.id === id; })) lijst.push(eigen[id]); });
     }
+    // oude benamingen (van eerder opgeslagen aanpassingen) omzetten naar eendraads/meerdraads
+    var lamp = { "Principeschema": "Meerdraads principeschema", "Bedradingschema": "Meerdraads bedradingschema", "Meerdraads": "Meerdraads principeschema", "Meerdraads met kader": "Meerdraads bedradingschema" };
+    var ander = { "Principeschema": "Meerdraads (horizontaal)", "Bedradingschema": "Meerdraads (verticaal)", "Eendraadschema": "Eendraads" };
+    lijst.forEach(function (sy) { var m = sy.groep === "Lamp" ? lamp : ander; if (m[sy.soort]) sy.soort = m[sy.soort]; });
     window.SYMBOLEN = lijst;
   }
   pasToe();
