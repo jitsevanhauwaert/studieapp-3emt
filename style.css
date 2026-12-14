@@ -88,3 +88,4 @@ table.blad .vakvoet{font-size:13px;font-weight:600}
 table.blad td.naam{width:22%}
 table.blad tr>td:nth-child(2){width:48%}
 table.blad tr>td:nth-child(3){width:30%}
+.schema-wrap .klemhit:hover{fill:rgba(255,190,40,.45)}

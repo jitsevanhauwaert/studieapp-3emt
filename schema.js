@@ -417,7 +417,7 @@
     try { var bp = JSON.parse(localStorage.getItem("s3emt:schema-pt:" + s.id)); if (bp) punten = bp; } catch (e) {}
 
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(s.titel) + "</h1><p>" + esc(s.opdracht) + "</p>" +
-      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een klem (bolletje), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg).</div>" +
+      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een aansluitklem (het uiteinde van een symbool, dat geel kleurt als je er met de muis over gaat), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg).</div>" +
       "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "<button class='kleur' id='puntknop' title='Aftakpunt zetten of weghalen'><span style='background:#222;border-radius:50%;width:10px;height:10px'></span>Aftakpunt</button></div>" +
       "<div class='schema-wrap'><svg id='svg' viewBox='0 0 900 560' role='img' aria-label='Schema'></svg></div>" +
       "<div id='fb'></div><div class='actions'><div class='row'><button class='btn sec' id='undo'>Ongedaan maken</button><button class='btn sec' id='wis'>Alles wissen</button></div><button class='btn' id='check'>Controleer</button></div>";
@@ -466,11 +466,11 @@
       m.klemmen.forEach(function (k) {
         if (k.verborgen) return;
         var p = m.pos[k.id], sel = bezig && bezig.a === k.id;
-        if (k.naam === "c") { if (sel) circle(gK, p[0], p[1], 5, "#ffd23f", "#c07a00", 1.8); var hc = el("circle", { cx: p[0], cy: p[1], r: 13, fill: "rgba(0,0,0,0)", "data-klem": k.id }); hc.style.cursor = "crosshair"; gK.appendChild(hc); return; }
+        if (k.naam === "c") { if (sel) circle(gK, p[0], p[1], 5, "#ffd23f", "#c07a00", 1.8); var hc = el("circle", { cx: p[0], cy: p[1], r: 13, fill: "rgba(0,0,0,0)", "data-klem": k.id, "class": "klemhit" }); hc.style.cursor = "crosshair"; gK.appendChild(hc); return; }
         if (punten.indexOf(k.id) >= 0) circle(gK, p[0], p[1], 4.5, "#222", "#222");
         else if (tel[k.id] && k.naam.indexOf("@") > 0) { /* draad op de lijn zonder aftakpunt */ }
-        else if ((k.naam.indexOf("@") < 0 && !(k.comp.type === "bron" && s.soort !== "bedrading")) || sel) { circle(gK, p[0], p[1], 5, sel ? "#ffd23f" : "#fff", sel ? "#c07a00" : "#1d2230", 1.8); }
-        var hit = el("circle", { cx: p[0], cy: p[1], r: 11, fill: "rgba(0,0,0,0)", "data-klem": k.id }); hit.style.cursor = "crosshair"; gK.appendChild(hit);
+        else if (sel) { circle(gK, p[0], p[1], 5, sel ? "#ffd23f" : "#fff", sel ? "#c07a00" : "#1d2230", 1.8); }
+        var hit = el("circle", { cx: p[0], cy: p[1], r: 11, fill: "rgba(0,0,0,0)", "data-klem": k.id, "class": "klemhit" }); hit.style.cursor = "crosshair"; gK.appendChild(hit);
       });
       if (sim.kort) tekst(gK, 360, 552, "⚠ Kortsluiting!", 18, "#c0392b", 700);
     }
