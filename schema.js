@@ -328,9 +328,22 @@
     var p = r.split("."); return !!(st[p[0]] && st[p[0]][p[1] || "a"]);
   }
 
-  function controleer(s, m, draden) {
+  // klemmen waar een aftakpunt hoort: een draad op de L- of N-lijn, of 2 draden of meer op één klem
+  function nodigePunten(m, draden) {
+    var tel = {}; draden.forEach(function (d) { tel[d.a] = (tel[d.a] || 0) + 1; tel[d.b] = (tel[d.b] || 0) + 1; });
+    return m.klemmen.filter(function (k) { return k.naam !== "c" && !k.verborgen && (tel[k.id] > 1 || (tel[k.id] && k.naam.indexOf("@") > 0)); }).map(function (k) { return k.id; });
+  }
+
+  function controleer(s, m, draden, punten) {
     var fouten = [];
     if (!draden.length) return ["Je hebt nog geen draden getrokken."];
+    if (punten) {
+      var nodig = nodigePunten(m, draden);
+      var mist = nodig.filter(function (id) { return punten.indexOf(id) < 0; }).length;
+      var teveel = punten.filter(function (id) { return nodig.indexOf(id) < 0; }).length;
+      if (mist) fouten.push(mist === 1 ? "Er ontbreekt een aftakpunt. Waar een draad aftakt (op de L- of N-lijn, of waar 2 draden op dezelfde klem komen) zet je een aftakpunt." : "Er ontbreken " + mist + " aftakpunten. Waar een draad aftakt (op de L- of N-lijn, of waar 2 draden op dezelfde klem komen) zet je een aftakpunt.");
+      if (teveel) fouten.push(teveel === 1 ? "Er staat een aftakpunt op een plaats waar geen draad aftakt." : "Er staan " + teveel + " aftakpunten op plaatsen waar geen draad aftakt.");
+    }
     verdeel(draden).teVeel.forEach(function (l) { fouten.push("Aan lamp " + l + " komen maar 2 draden toe (plus de beschermgeleider). Maak aftakkingen aan de schakelaar of aan de lijn."); });
     var staten = alleStaten(m), lampen = Object.keys(s.lampen);
     var werkingOk = true, kortsluiting = false, nietAfgeschakeld = {};
@@ -399,20 +412,22 @@
   function open(app, s, terug, opslaan) {
     var m = model(s), draden = [], bezig = null, kleur = "zwart", muis = null;
     var staat = {}; m.knoppen.forEach(function (k) { staat[k[0]] = staat[k[0]] || {}; staat[k[0]][k[1]] = false; });
-    var geschiedenis = [];
+    var geschiedenis = [], punten = [], puntModus = false;
     try { var bewaard = JSON.parse(localStorage.getItem("s3emt:schema-v2:" + s.id)); if (bewaard) draden = bewaard; } catch (e) {}
+    try { var bp = JSON.parse(localStorage.getItem("s3emt:schema-pt:" + s.id)); if (bp) punten = bp; } catch (e) {}
 
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(s.titel) + "</h1><p>" + esc(s.opdracht) + "</p>" +
-      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een klem (bolletje), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen.</div>" +
-      "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "</div>" +
+      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een klem (bolletje), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg).</div>" +
+      "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "<button class='kleur' id='puntknop' title='Aftakpunt zetten of weghalen'><span style='background:#222;border-radius:50%;width:10px;height:10px'></span>Aftakpunt</button></div>" +
       "<div class='schema-wrap'><svg id='svg' viewBox='0 0 900 560' role='img' aria-label='Schema'></svg></div>" +
       "<div id='fb'></div><div class='actions'><div class='row'><button class='btn sec' id='undo'>Ongedaan maken</button><button class='btn sec' id='wis'>Alles wissen</button></div><button class='btn' id='check'>Controleer</button></div>";
     var svg = document.getElementById("svg");
 
-    function kiesKleur(k) { kleur = k; document.querySelectorAll(".kleur").forEach(function (b) { b.classList.toggle("sel", b.dataset.k === k); }); }
-    document.querySelectorAll(".kleur").forEach(function (b) { b.onclick = function () { kiesKleur(b.dataset.k); }; });
+    function kiesKleur(k) { kleur = k; puntModus = !k; if (bezig && puntModus) bezig = null; document.querySelectorAll(".kleur").forEach(function (b) { b.classList.toggle("sel", k ? b.dataset.k === k : b.id === "puntknop"); }); }
+    document.querySelectorAll(".kleur").forEach(function (b) { b.onclick = function () { kiesKleur(b.dataset.k || null); if (svg.firstChild) teken(); }; });
     kiesKleur(kleur);
-    function bewaar() { try { localStorage.setItem("s3emt:schema-v2:" + s.id, JSON.stringify(draden)); } catch (e) {} }
+    function bewaar() { try { localStorage.setItem("s3emt:schema-v2:" + s.id, JSON.stringify(draden)); localStorage.setItem("s3emt:schema-pt:" + s.id, JSON.stringify(punten)); } catch (e) {} }
+    function onthoud() { geschiedenis.push(JSON.stringify({ d: draden, p: punten })); }
 
     // haakse lijn door alle punten
     function haaks(pts) {
@@ -452,7 +467,8 @@
         if (k.verborgen) return;
         var p = m.pos[k.id], sel = bezig && bezig.a === k.id;
         if (k.naam === "c") { if (sel) circle(gK, p[0], p[1], 5, "#ffd23f", "#c07a00", 1.8); var hc = el("circle", { cx: p[0], cy: p[1], r: 13, fill: "rgba(0,0,0,0)", "data-klem": k.id }); hc.style.cursor = "crosshair"; gK.appendChild(hc); return; }
-        if (tel[k.id] > 1 || (tel[k.id] && k.naam.indexOf("@") > 0)) circle(gK, p[0], p[1], 4.5, "#222", "#222");
+        if (punten.indexOf(k.id) >= 0) circle(gK, p[0], p[1], 4.5, "#222", "#222");
+        else if (tel[k.id] && k.naam.indexOf("@") > 0) { /* draad op de lijn zonder aftakpunt */ }
         else if ((k.naam.indexOf("@") < 0 && !(k.comp.type === "bron" && s.soort !== "bedrading")) || sel) { circle(gK, p[0], p[1], 5, sel ? "#ffd23f" : "#fff", sel ? "#c07a00" : "#1d2230", 1.8); }
         var hit = el("circle", { cx: p[0], cy: p[1], r: 11, fill: "rgba(0,0,0,0)", "data-klem": k.id }); hit.style.cursor = "crosshair"; gK.appendChild(hit);
       });
@@ -469,27 +485,30 @@
     svg.addEventListener("click", function (e) {
       var t = e.target, klem = t.getAttribute("data-klem"), draad = t.getAttribute("data-draad"), knop = t.getAttribute("data-knop");
       document.getElementById("fb").innerHTML = "";
-      if (klem) {
+      if (puntModus) {
+        if (klem && !/\.c$/.test(klem)) { onthoud(); var i = punten.indexOf(klem); if (i >= 0) punten.splice(i, 1); else punten.push(klem); bewaar(); }
+        else if (knop) { var kk = knop.split("|"); staat[kk[0]][kk[1]] = !staat[kk[0]][kk[1]]; }
+      } else if (klem) {
         if (!bezig) { bezig = { a: klem, pts: [] }; }
         else if (bezig.a === klem && !bezig.pts.length) { bezig = null; }
         else {
-          geschiedenis.push(JSON.stringify(draden));
+          onthoud();
           draden.push({ a: bezig.a, b: klem, kleur: kleur, pts: bezig.pts }); bewaar(); bezig = null; muis = null;
         }
       } else if (bezig) {
         var p = punt(e), last = bezig.pts.length ? bezig.pts[bezig.pts.length - 1] : m.pos[bezig.a];
         if (p[0] !== last[0] || p[1] !== last[1]) bezig.pts.push(p);
-      } else if (draad !== null) { geschiedenis.push(JSON.stringify(draden)); draden.splice(+draad, 1); bewaar(); }
+      } else if (draad !== null) { onthoud(); draden.splice(+draad, 1); bewaar(); }
       else if (knop) { var k = knop.split("|"); staat[k[0]][k[1]] = !staat[k[0]][k[1]]; }
       teken();
     });
     svg.addEventListener("mousemove", function (e) { if (bezig) { muis = punt(e); teken(); } });
     svg.addEventListener("contextmenu", function (e) { if (bezig) { e.preventDefault(); stop(); } });
     document.addEventListener("keydown", function esck(e) { if (!document.body.contains(svg)) return document.removeEventListener("keydown", esck); if (e.key === "Escape" && bezig) stop(); });
-    document.getElementById("undo").onclick = function () { if (bezig) return stop(); if (geschiedenis.length) { draden = JSON.parse(geschiedenis.pop()); bewaar(); teken(); } };
-    document.getElementById("wis").onclick = function () { geschiedenis.push(JSON.stringify(draden)); draden = []; bezig = null; bewaar(); teken(); document.getElementById("fb").innerHTML = ""; };
+    document.getElementById("undo").onclick = function () { if (bezig) return stop(); if (geschiedenis.length) { var g = JSON.parse(geschiedenis.pop()); draden = g.d; punten = g.p; bewaar(); teken(); } };
+    document.getElementById("wis").onclick = function () { onthoud(); draden = []; punten = []; bezig = null; bewaar(); teken(); document.getElementById("fb").innerHTML = ""; };
     document.getElementById("check").onclick = function () {
-      var f = controleer(s, m, draden), fb = document.getElementById("fb");
+      var f = controleer(s, m, draden, punten), fb = document.getElementById("fb");
       if (!f.length) { fb.className = "feedback ok"; fb.innerHTML = "<b>Proficiat, je schema is juist!</b> Klik op de schakelaar om te zien hoe het werkt."; if (opslaan) opslaan(true); }
       else { fb.className = "feedback bad"; fb.innerHTML = "<b>Nog niet helemaal juist:</b><ul>" + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
     };
@@ -497,5 +516,5 @@
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
-  window.SchemaOefening = { open: open, controleer: controleer, model: model };
+  window.SchemaOefening = { open: open, controleer: controleer, model: model, nodigePunten: nodigePunten };
 })();
