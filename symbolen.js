@@ -128,6 +128,24 @@
     });
     res.ox = v.ox; res.oy = v.oy; res.stand = v.k;
     var r = koppel(opl, tek, v.ox, v.oy, true);
+    // een streepjeslijn mag in stukken getekend zijn met kleine gaatjes (bv. onderbroken waar de v staat)
+    opl.forEach(function (t, i) {
+      if (r.mt[i] != null || t.t !== "s") return;
+      var x1 = t.x1 + v.ox, y1 = t.y1 + v.oy, dx = t.x2 - t.x1, dy = t.y2 - t.y1, L = Math.hypot(dx, dy), stukken = [];
+      tek.forEach(function (s, j) {
+        if (r.ms[j] != null || s.t !== "s") return;
+        if (Math.abs(kruis(x1, y1, x1 + dx, y1 + dy, s.x1, s.y1)) / L > 0.5 || Math.abs(kruis(x1, y1, x1 + dx, y1 + dy, s.x2, s.y2)) / L > 0.5) return;
+        var a = ((s.x1 - x1) * dx + (s.y1 - y1) * dy) / L, b = ((s.x2 - x1) * dx + (s.y2 - y1) * dy) / L;
+        if (Math.min(a, b) < -0.5 || Math.max(a, b) > L + 0.5) return;
+        stukken.push([Math.min(a, b), Math.max(a, b), j]);
+      });
+      if (stukken.length < 2) return;
+      stukken.sort(function (p, q) { return p[0] - q[0]; });
+      var ok = stukken[0][0] <= 0.5 && stukken[stukken.length - 1][1] >= L - 0.5, eind = stukken[0][1];
+      for (var k = 1; k < stukken.length; k++) { if (stukken[k][0] - eind > 20.01) ok = false; eind = Math.max(eind, stukken[k][1]); }
+      if (!ok) return;
+      r.mt[i] = stukken[0][2]; stukken.forEach(function (p) { r.ms[p[2]] = i; });
+    });
     // lijnen op de juiste plaats maar in de verkeerde stijl (vol ↔ streepjes)
     var restO = [], restT = [];
     opl.forEach(function (t, i) { if (r.mt[i] == null) restO.push(i); });

@@ -24,9 +24,9 @@ window.SYMBOLEN = [
     { naam: "aansluitklem L1 (boven)", l: [[60, 0, 60, 20]] },
     { naam: "mes (schuin, scharniert onderaan)", l: [[40, 20, 60, 60]] },
     { naam: "uitgangsklem (onder)", l: [[60, 60, 60, 80]] },
-    { naam: "mechanische verbinding (streepjeslijn)", s: [[20, 40, 50, 40]] },
-    { naam: "blokkeersysteem (v)", l: [[10, 30, 20, 40], [20, 40, 30, 30]] },
-    { naam: "bediening (⊢)", l: [[0, 30, 0, 50], [0, 40, 20, 40]] }
+    { naam: "bediening (⊢)", l: [[10, 30, 10, 50]] },
+    { naam: "mechanische verbinding van ⊢ tot aan het mes (streepjeslijn)", s: [[10, 40, 50, 40]] },
+    { naam: "blokkeersysteem (v onder de streepjeslijn)", l: [[20, 40, 30, 50], [30, 50, 40, 40]] }
   ] },
   { id: "enkel-eenlijnig", letters: [["S", 45, 75]], groep: "Enkelpolige schakelaar (1)", soort: "Eendraadschema", delen: [
     { naam: "cirkel", c: [[20, 60, 10]] },
@@ -53,9 +53,9 @@ window.SYMBOLEN = [
     { naam: "aansluitklem L2", l: [[100, 0, 100, 20]] },
     { naam: "mes 2", l: [[80, 20, 100, 60]] },
     { naam: "uitgangsklem 2", l: [[100, 60, 100, 80]] },
-    { naam: "mechanische verbinding tot aan mes 2 (streepjeslijn)", s: [[20, 40, 90, 40]] },
-    { naam: "blokkeersysteem (v)", l: [[10, 30, 20, 40], [20, 40, 30, 30]] },
-    { naam: "bediening (⊢)", l: [[0, 30, 0, 50], [0, 40, 20, 40]] }
+    { naam: "bediening (⊢)", l: [[10, 30, 10, 50]] },
+    { naam: "mechanische verbinding van ⊢ door mes 1 tot aan mes 2 (streepjeslijn)", s: [[10, 40, 90, 40]] },
+    { naam: "blokkeersysteem (v onder de streepjeslijn)", l: [[20, 40, 30, 50], [30, 50, 40, 40]] }
   ] },
   { id: "dubbel-eenlijnig", letters: [["S", 45, 75]], groep: "Dubbelpolige schakelaar (2)", soort: "Eendraadschema", delen: [
     { naam: "cirkel", c: [[20, 60, 10]] },
@@ -82,8 +82,8 @@ window.SYMBOLEN = [
     { naam: "uitgangsklem a", l: [[60, 80, 60, 100]] },
     { naam: "mes b", l: [[120, 40, 140, 80]] },
     { naam: "uitgangsklem b", l: [[140, 80, 140, 100]] },
-    { naam: "bediening a: ⊢, v en streepjes", l: [[0, 50, 0, 70], [0, 60, 20, 60], [10, 50, 20, 60], [20, 60, 30, 50]], s: [[20, 60, 50, 60]] },
-    { naam: "bediening b: ⊢, v en streepjes", l: [[80, 50, 80, 70], [80, 60, 100, 60], [90, 50, 100, 60], [100, 60, 110, 50]], s: [[100, 60, 130, 60]] }
+    { naam: "bediening a: ⊢, streepjeslijn tot aan mes a en v eronder", l: [[10, 50, 10, 70], [20, 60, 30, 70], [30, 70, 40, 60]], s: [[10, 60, 50, 60]] },
+    { naam: "bediening b: ⊢, streepjeslijn tot aan mes b en v eronder", l: [[90, 50, 90, 70], [100, 60, 110, 70], [110, 70, 120, 60]], s: [[90, 60, 130, 60]] }
   ] },
   { id: "dubbeleaansteking-eenlijnig", letters: [["S", 65, 75]], groep: "Dubbele aansteking (5)", soort: "Eendraadschema", delen: [
     { naam: "cirkel", c: [[40, 60, 10]] },
@@ -106,9 +106,9 @@ window.SYMBOLEN = [
     { naam: "klem 1' (boven rechts)", l: [[80, 0, 80, 20]] },
     { naam: "mes (scharniert onderaan bij L1)", l: [[40, 20, 60, 60]] },
     { naam: "aansluitklem L1 (onder)", l: [[60, 60, 60, 80]] },
-    { naam: "mechanische verbinding (streepjeslijn)", s: [[20, 40, 50, 40]] },
-    { naam: "blokkeersysteem (v)", l: [[10, 30, 20, 40], [20, 40, 30, 30]] },
-    { naam: "bediening (⊢)", l: [[0, 30, 0, 50], [0, 40, 20, 40]] }
+    { naam: "bediening (⊢)", l: [[10, 30, 10, 50]] },
+    { naam: "mechanische verbinding van ⊢ tot aan het mes (streepjeslijn)", s: [[10, 40, 50, 40]] },
+    { naam: "blokkeersysteem (v onder de streepjeslijn)", l: [[20, 40, 30, 50], [30, 50, 40, 40]] }
   ] },
   { id: "wissel-eenlijnig", letters: [["S", 60, 85]], groep: "Wisselschakelaar (6)", soort: "Eendraadschema", delen: [
     { naam: "cirkel", c: [[40, 60, 10]] },
