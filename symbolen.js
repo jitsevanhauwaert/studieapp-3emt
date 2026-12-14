@@ -52,7 +52,7 @@
     var paren = [];
     opl.forEach(function (t, i) {
       tek.forEach(function (s, j) {
-        if (stijlTelt && t.t !== s.t) return;
+        if (stijlTelt && t.t !== s.t && !(t.vrij && s.t !== "c")) return;
         if (!stijlTelt && (t.t === "c") !== (s.t === "c")) return;
         var k = kost(t, s, ox, oy); if (k != null) paren.push([k, i, j]);
       });
@@ -79,6 +79,7 @@
     sym.delen.forEach(function (dl, di) {
       (dl.l || []).forEach(function (q) { uit.push({ t: "l", x1: q[0], y1: q[1], x2: q[2], y2: q[3], deel: di }); });
       (dl.s || []).forEach(function (q) { uit.push({ t: "s", x1: q[0], y1: q[1], x2: q[2], y2: q[3], deel: di }); });
+      (dl.v || []).forEach(function (q) { uit.push({ t: "s", vrij: true, x1: q[0], y1: q[1], x2: q[2], y2: q[3], deel: di }); });
       (dl.c || []).forEach(function (q) { uit.push({ t: "c", cx: q[0], cy: q[1], r: q[2], deel: di }); });
     });
     return uit;
