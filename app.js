@@ -13,6 +13,32 @@
   function cursus(id) { return C.filter(function (c) { return c.id === id; })[0]; }
   function hoofdstuk(c, id) { return c.hoofdstukken.filter(function (h) { return h.id === id; })[0]; }
   function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem("s3emt:" + k)); localStorage.setItem("s3emt:" + k, JSON.stringify(v)); } catch (e) { return null; } }
+  // toegang tot de leerkrachtmodus: een code (alleen de hash staat in de broncode)
+  var LK_HASH = "89da1d9b6ca78a67";
+  function lkHash(t) {
+    var h = "3emt:" + String(t).trim().toLowerCase();
+    for (var r = 0; r < 3000; r++) {
+      var h1 = 0xdeadbeef ^ r, h2 = 0x41c6ce57 ^ r;
+      for (var i = 0; i < h.length; i++) { var ch = h.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      h = (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16) + h.slice(0, 8);
+    }
+    return h.slice(0, 16);
+  }
+  function lkToegang(app, verder) {
+    if (store("lk-toegang") === LK_HASH) return verder();
+    app.innerHTML = "<a class='back' href='#/'>← Studieapp</a><h1>Leerkrachtmodus</h1><div class='card' style='max-width:420px'><p>Deze pagina is alleen voor de leerkracht. Geef de code in.</p>" +
+      "<form id='lk-form'><input id='lk-code' type='password' autocomplete='current-password' style='font:inherit;padding:8px;width:100%;margin-bottom:8px' aria-label='Code'><button class='btn' type='submit'>Open</button></form><div id='lk-fout'></div></div>";
+    var inp = document.getElementById("lk-code"); inp.focus();
+    document.getElementById("lk-form").onsubmit = function (e) {
+      e.preventDefault();
+      if (lkHash(inp.value) === LK_HASH) { store("lk-toegang", LK_HASH); verder(); }
+      else { document.getElementById("lk-fout").innerHTML = "<div class='feedback bad'>Die code klopt niet.</div>"; inp.select(); }
+    };
+  }
+  window.lkHash = lkHash;
+  window.lkAfmelden = function () { try { localStorage.removeItem("s3emt:lk-toegang"); } catch (e) {} location.hash = "#/"; };
   function saveBest(key, pct) { var b = store(key) || 0; if (pct > b) store(key, pct); }
 
   // ---------- pagina's ----------
@@ -217,8 +243,10 @@
       var sc = window.SCHEMAS.filter(function (x) { return x.id === p[2]; })[0];
       if (sc) return window.SchemaOefening.open(app, sc, "#/c/" + c.id, function () { store("schema:" + sc.id, true); });
     }
-    if (p[0] === "lk" && p[1] === "schemas" && window.SchemaLeerkracht) return window.SchemaLeerkracht.open(app, p[2]);
-    if (p[0] === "lk" && window.Leerkracht) return window.Leerkracht.open(app, p[1]);
+    if (p[0] === "lk") return lkToegang(app, function () {
+      if (p[1] === "schemas" && window.SchemaLeerkracht) return window.SchemaLeerkracht.open(app, p[2]);
+      if (window.Leerkracht) return window.Leerkracht.open(app, p[1]);
+    });
     if (p[0] === "yb" && c && window.SymboolOefening) return window.SymboolOefening.blad(app, "#/c/" + c.id, function () { store("symboolblad", true); });
     if (p[0] === "y" && c && window.SYMBOLEN) {
       var sy = window.SYMBOLEN.filter(function (x) { return x.id === p[2]; })[0];

@@ -70,6 +70,7 @@
   function overzicht(app) {
     var eigen = S.eigenVersie() || {};
     var h = "<a class='back' href='#/'>← Studieapp</a><h1>Leerkrachtmodus: symbolen</h1>" +
+      "<p><button class='btn sec klein' onclick='window.lkAfmelden()'>Afmelden op deze computer</button></p>" +
       (window.SchemaLeerkracht ? "<div class='card' style='margin:12px 0;border-left:6px solid var(--accent)'><div class='row' style='justify-content:space-between'><div><b>Schema-oefeningen</b><div class='muted'>Principe- en bedradingschema's nakijken en aanpassen: tekst, plaats van de onderdelen, werking en leidingschema.</div></div><a class='btn' href='#/lk/schemas'>Schema's bewerken</a></div></div>" : "") +
       "<p class='muted'>Hier zie je alle oplossingen van <b>Symbolen tekenen</b>. Klik op <b>Bewerken</b> om een oplossing aan te passen. " +
       "Wat je aanpast, wordt eerst alleen op deze computer bewaard. Zo kan je het meteen uittesten.</p>";
