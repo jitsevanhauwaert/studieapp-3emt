@@ -87,6 +87,27 @@
     });
     return uit;
   }
+  // voor de verbetering: stukken van hetzelfde onderdeel die in elkaars verlengde liggen worden één lijn
+  // (bij een streepjeslijn mag er een gaatje tussen zitten, bv. waar de v staat)
+  function verbeterElementen(sym) {
+    var uit = oplossingElementen(sym), veranderd = true;
+    while (veranderd) {
+      veranderd = false;
+      for (var i = 0; i < uit.length && !veranderd; i++) for (var j = i + 1; j < uit.length && !veranderd; j++) {
+        var a = uit[i], b = uit[j];
+        if (a.t !== b.t || a.deel !== b.deel || rond(a) || !!a.vrij !== !!b.vrij) continue;
+        if (Math.abs(kruis(a.x1, a.y1, a.x2, a.y2, b.x1, b.y1)) > 0.01 || Math.abs(kruis(a.x1, a.y1, a.x2, a.y2, b.x2, b.y2)) > 0.01) continue;
+        var dx = a.x2 - a.x1, dy = a.y2 - a.y1, L2 = dx * dx + dy * dy;
+        var t1 = ((b.x1 - a.x1) * dx + (b.y1 - a.y1) * dy) / L2, t2 = ((b.x2 - a.x1) * dx + (b.y2 - a.y1) * dy) / L2;
+        var lo = Math.min(t1, t2), hi = Math.max(t1, t2), gat = (a.t === "s" ? 20.01 : 0.01) / Math.sqrt(L2);
+        if (hi < -gat || lo > 1 + gat) continue;
+        var t0 = Math.min(0, lo), te = Math.max(1, hi);
+        uit[i] = { t: a.t, vrij: a.vrij, deel: a.deel, x1: a.x1 + dx * t0, y1: a.y1 + dy * t0, x2: a.x1 + dx * te, y2: a.y1 + dy * te };
+        uit.splice(j, 1); veranderd = true;
+      }
+    }
+    return uit;
+  }
 
   // de 8 standen van een symbool: 4 keer een kwartdraai, telkens ook gespiegeld
   var STANDEN = [[1, 0, 0, 1], [0, -1, 1, 0], [-1, 0, 0, -1], [0, 1, -1, 0], [-1, 0, 0, 1], [1, 0, 0, -1], [0, 1, 1, 0], [0, -1, -1, 0]];
@@ -115,7 +136,7 @@
 
   // controleer een tekening; geeft per deel ok/fout, stijlfouten en overbodige lijnen
   function controleer(sym, getekend) {
-    var opl = oplossingElementen(sym), alle = samenvoegen(getekend);
+    var opl = verbeterElementen(sym), alle = samenvoegen(getekend);
     var tek = alle.filter(function (e) { return e.t !== "x"; }), lt = alle.filter(function (e) { return e.t === "x"; });
     var res = { delen: sym.delen.map(function (dl) { return { naam: dl.naam, ok: true, stijl: false, optioneel: !!dl.optioneel }; }), teVeel: [], stijlFout: [], juist: [], ox: 0, oy: 0, tek: tek };
     if (!tek.length) { res.delen.forEach(function (x) { x.ok = false; }); res.leeg = true; res.letters = []; res.letterTeVeel = []; res.letterJuist = []; return res; }
