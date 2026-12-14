@@ -215,6 +215,7 @@
       var sc = window.SCHEMAS.filter(function (x) { return x.id === p[2]; })[0];
       if (sc) return window.SchemaOefening.open(app, sc, "#/c/" + c.id, function () { store("schema:" + sc.id, true); });
     }
+    if (p[0] === "lk" && window.Leerkracht) return window.Leerkracht.open(app, p[1]);
     if (p[0] === "y" && c && window.SYMBOLEN) {
       var sy = window.SYMBOLEN.filter(function (x) { return x.id === p[2]; })[0];
       if (sy) return window.SymboolOefening.open(app, sy, "#/c/" + c.id, function () { store("symbool:" + sy.id, true); });

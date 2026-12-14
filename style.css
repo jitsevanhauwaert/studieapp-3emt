@@ -69,3 +69,9 @@ a.card:hover{transform:translateY(-2px)}
 .btn.tool.sel{background:var(--accent);color:#fff}
 .btn.ok{background:#1e8c4a}
 #sym-svg{touch-action:none;cursor:crosshair}
+.lk-wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.lk-deel{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:8px;border:2px solid transparent;cursor:pointer;margin-top:4px;background:#fff}
+.lk-deel.sel{border-color:var(--accent)}
+.lk-deel input:not([type]){flex:1;min-width:0;font:inherit;font-size:14px;padding:4px}
+.lk-deel .bol{width:12px;height:12px;border-radius:50%;flex:none}
+.lk-deel .btn{padding:3px 8px;font-size:13px}

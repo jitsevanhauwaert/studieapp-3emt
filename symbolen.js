@@ -310,5 +310,21 @@
     kiesTool("l"); teken();
   }
 
-  window.SymboolOefening = { open: open, controleer: controleer, samenvoegen: samenvoegen };
+  // aanpassingen van de leerkracht (leerkrachtmodus) die op deze computer bewaard zijn
+  var LKR = "s3emt:symbolen-lkr";
+  function eigenVersie() { try { return JSON.parse(localStorage.getItem(LKR)) || null; } catch (e) { return null; } }
+  window.SYMBOLEN_ORIGINEEL = JSON.parse(JSON.stringify(window.SYMBOLEN || []));
+  function pasToe() {
+    var eigen = eigenVersie(), lijst = JSON.parse(JSON.stringify(window.SYMBOLEN_ORIGINEEL));
+    if (eigen) {
+      lijst = lijst.map(function (sy) { return eigen[sy.id] !== undefined ? eigen[sy.id] : sy; }).filter(Boolean);
+      Object.keys(eigen).forEach(function (id) { if (eigen[id] && !lijst.some(function (sy) { return sy.id === id; })) lijst.push(eigen[id]); });
+    }
+    window.SYMBOLEN = lijst;
+  }
+  pasToe();
+
+  window.SymboolOefening = { open: open, controleer: controleer, samenvoegen: samenvoegen,
+    hulp: { el: el, tekenEl: tekenEl, afstandTot: afstandTot, oplossingElementen: oplossingElementen, d: d, B: B, H: H, SNAP: SNAP, KL: KL, esc: esc },
+    eigenVersie: eigenVersie, pasToe: pasToe, LKR: LKR };
 })();
