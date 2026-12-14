@@ -94,3 +94,8 @@ table.blad tr>td:nth-child(3){width:30%}
 .leiding-wrap{flex:0 0 340px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
 .leiding-titel{font-weight:700;font-size:14px;margin-bottom:2px}
 .leiding-wrap svg{width:100%;height:auto;display:block}
+.lk-schema label{display:block;margin:6px 0}
+.lk-tabel{border-collapse:collapse;margin:6px 0}
+.lk-tabel td,.lk-tabel th{padding:3px 6px;text-align:left;font-size:14px}
+.lk-voorbeeld{border:2px dashed var(--line);border-radius:12px;padding:8px 12px;margin-top:8px}
+.lk-voorbeeld>.back,.lk-voorbeeld>h1{display:none}

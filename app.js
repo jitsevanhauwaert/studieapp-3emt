@@ -217,6 +217,7 @@
       var sc = window.SCHEMAS.filter(function (x) { return x.id === p[2]; })[0];
       if (sc) return window.SchemaOefening.open(app, sc, "#/c/" + c.id, function () { store("schema:" + sc.id, true); });
     }
+    if (p[0] === "lk" && p[1] === "schemas" && window.SchemaLeerkracht) return window.SchemaLeerkracht.open(app, p[2]);
     if (p[0] === "lk" && window.Leerkracht) return window.Leerkracht.open(app, p[1]);
     if (p[0] === "yb" && c && window.SymboolOefening) return window.SymboolOefening.blad(app, "#/c/" + c.id, function () { store("symboolblad", true); });
     if (p[0] === "y" && c && window.SYMBOLEN) {
