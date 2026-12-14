@@ -43,7 +43,7 @@
     }
     if (window.SYMBOLEN && window.SymboolOefening && c.id === "huisinstallatie") {
       h += "<h2>Symbolen tekenen</h2>";
-      h += "<div class='card' style='margin:0 0 12px;border-left:6px solid var(--accent)'><div class='row' style='justify-content:space-between'><div><b>Symbolenblad</b><div class='muted'>Zoals het oefenblad: teken bij elke schakelaar het meerlijnig en het eenlijnig symbool en laat je hele blad verbeteren.</div></div><div class='row'>" + (store("symboolblad") ? "<span class='badge ok'>Gelukt ✓</span>" : "") + "<a class='btn big' href='#/yb/" + c.id + "'>Start</a></div></div></div>";
+      h += "<div class='card' style='margin:0 0 12px;border-left:6px solid var(--accent)'><div class='row' style='justify-content:space-between'><div><b>Symbolenblad</b><div class='muted'>Zoals het oefenblad: teken bij elke schakelaar het meerdraads en het eendraads symbool en laat je hele blad verbeteren.</div></div><div class='row'>" + (store("symboolblad") ? "<span class='badge ok'>Gelukt ✓</span>" : "") + "<a class='btn big' href='#/yb/" + c.id + "'>Start</a></div></div></div>";
       h += "<p class='muted' style='margin:4px 0'>Of oefen één symbool apart:</p>";
       var groepen = [];
       window.SYMBOLEN.forEach(function (sy) { if (groepen.indexOf(sy.groep) < 0) groepen.push(sy.groep); });

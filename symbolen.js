@@ -212,7 +212,7 @@
     var els = [], hist = [], tool = "l", start = null, sleep = false, res = null, hulp = false;
     try { els = JSON.parse(localStorage.getItem(sleutel(sym))) || []; } catch (e) { els = []; }
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(sym.groep) + "</h1>" +
-      "<p class='muted' style='margin-top:-6px'>Teken het symbool voor het <b>" + esc(sym.soort.toLowerCase()) + "</b>. Waar je tekent op het blad maakt niet uit, en je mag het symbool ook gedraaid of gespiegeld tekenen. Eén puntje van het raster is één puntje op je tekenblad.</p>" +
+      "<p class='muted' style='margin-top:-6px'>Teken het <b>" + esc(sym.soort.toLowerCase()) + "</b> symbool. Waar je tekent op het blad maakt niet uit, en je mag het symbool ook gedraaid of gespiegeld tekenen. Eén puntje van het raster is één puntje op je tekenblad.</p>" +
       "<div class='row symtools'>" +
       "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button><button class='btn sec tool' data-t='p'>● Aftakpunt</button>" + ["L1", "L2", "S", "E1"].map(function (t) { return "<button class='btn sec tool' data-t='x:" + t + "'>" + t + "</button>"; }).join("") + "<button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
       "<span style='flex:1'></span><button class='btn sec' id='sym-undo'>Ongedaan maken</button><button class='btn sec' id='sym-wis'>Alles wissen</button></div>" +
@@ -245,12 +245,13 @@
       els.forEach(function (e, i) { tekenEl(tekG, e, kleur[i] || KL.gewoon, 2.2); });
       if (hulp) {
         var ox = 20, oy = 20, k = 0;
+        var toon = (res && res.sym) || sym;
         if (res && !res.leeg) { ox = res.ox; oy = res.oy; k = res.stand; }
-        oplossingElementen(sym).map(function (t) { return draai(t, k); }).forEach(function (t) {
+        oplossingElementen(toon).map(function (t) { return draai(t, k); }).forEach(function (t) {
           var e = rond(t) ? { t: t.t, cx: t.cx + ox, cy: t.cy + oy, r: t.r } : { t: t.t, x1: t.x1 + ox, y1: t.y1 + oy, x2: t.x2 + ox, y2: t.y2 + oy };
           tekenEl(hulpG, e, KL.hulp, 5, { opacity: 0.35 });
         });
-        (sym.letters || []).forEach(function (q) { var p = draai({ t: "x", x: q[1], y: q[2] }, k); tekenEl(hulpG, { t: "x", v: q[0], x: p.x + ox, y: p.y + oy }, KL.hulp, 1, { opacity: 0.6 }); });
+        (toon.letters || []).forEach(function (q) { var p = draai({ t: "x", x: q[1], y: q[2] }, k); tekenEl(hulpG, { t: "x", v: q[0], x: p.x + ox, y: p.y + oy }, KL.hulp, 1, { opacity: 0.6 }); });
       }
     }
     function punt(ev) {
@@ -308,7 +309,7 @@
     var hulpKnop = app.querySelector("#sym-hulp");
     hulpKnop.onclick = function () { hulp = !hulp; hulpKnop.textContent = hulp ? "Verberg voorbeeld" : (res ? "Toon oplossing" : "Toon voorbeeld"); teken(); };
     app.querySelector("#sym-check").onclick = function () {
-      res = controleer(sym, els); teken();
+      res = besteUitslag(kandidaten(sym), els); teken();
       var fb = app.querySelector("#sym-fb"), h;
       if (res.leeg) { fb.innerHTML = "<div class='feedback bad'>Je hebt nog niets getekend.</div>"; return; }
       if (res.allesOk) { h = "<div class='feedback ok'><b>Proficiat, je symbool is juist!</b> Probeer het nog eens zonder te kijken, of kies een ander symbool.</div>"; if (gelukt) gelukt(); }
@@ -328,10 +329,15 @@
     (window.SYMBOLEN || []).forEach(function (sy) { if (groepen.indexOf(sy.groep) < 0) groepen.push(sy.groep); });
     return groepen.map(function (g) {
       var lijst = window.SYMBOLEN.filter(function (sy) { return sy.groep === g; });
-      return { groep: g, meer: lijst.filter(function (sy) { return sy.soort !== "Eendraadschema"; }), een: lijst.filter(function (sy) { return sy.soort === "Eendraadschema"; }) };
+      return { groep: g, meer: lijst.filter(function (sy) { return sy.soort !== "Eendraads"; }), een: lijst.filter(function (sy) { return sy.soort === "Eendraads"; }) };
     }).filter(function (r) { return r.meer.length && r.een.length; });
   }
   // beste uitslag als er meerdere juiste oplossingen zijn (bv. principe- of bedradingsymbool)
+  // meerdraads horizontaal en verticaal is hetzelfde symbool: beide tekeningen zijn juist
+  function kandidaten(sym) {
+    if (!/^Meerdraads \(/.test(sym.soort)) return [sym];
+    return [sym].concat(window.SYMBOLEN.filter(function (x) { return x !== sym && x.groep === sym.groep && /^Meerdraads \(/.test(x.soort); }));
+  }
   function besteUitslag(kandidaten, els) {
     var best = null;
     kandidaten.forEach(function (sy) {
@@ -345,11 +351,11 @@
   function blad(app, terug, gelukt) {
     var rijen = rijenBlad(), tool = "l", hist = [], vakken = [], hulp = false, gecontroleerd = false;
     var h = "<a class='back' href='" + terug + "'>← Terug</a><h1>Symbolenblad</h1>" +
-      "<p class='muted' style='margin-top:-6px'>Teken bij elke schakelaar het <b>meerlijnig</b> symbool (zoals in het principe- of bedradingschema) en het <b>eenlijnig</b> symbool. Zet er ook de letters bij (L1, L2, S). Je mag gedraaid of gespiegeld tekenen.</p>" +
+      "<p class='muted' style='margin-top:-6px'>Teken bij elke schakelaar het <b>meerdraads</b> symbool (horizontaal of verticaal) en het <b>eendraads</b> symbool. Zet er ook de letters bij (L1, L2, S). Je mag gedraaid of gespiegeld tekenen.</p>" +
       "<div class='row symtools blad-tools'>" +
       "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button><button class='btn sec tool' data-t='p'>● Aftakpunt</button>" + ["L1", "L2", "S", "E1"].map(function (t) { return "<button class='btn sec tool' data-t='x:" + t + "'>" + t + "</button>"; }).join("") + "<button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
       "<span style='flex:1'></span><button class='btn sec' id='blad-undo'>Ongedaan maken</button></div>" +
-      "<table class='blad'><tr><th>Benaming</th><th>Meerlijnig</th><th>Eenlijnig</th></tr>";
+      "<table class='blad'><tr><th>Benaming</th><th>Meerdraads</th><th>Eendraads</th></tr>";
     rijen.forEach(function (r, ri) {
       h += "<tr><td class='naam'>" + esc(r.groep) + "</td>";
       ["meer", "een"].forEach(function (k) {
@@ -463,7 +469,7 @@
       vakken.forEach(function (v) {
         v.res = besteUitslag(v.k === "meer" ? v.r.meer : v.r.een, v.els); v.teken();
         if (v.res.allesOk) { juist++; return; }
-        h += "<li><b>" + esc(v.r.groep) + ", " + (v.k === "meer" ? "meerlijnig" : "eenlijnig") + "</b>: " +
+        h += "<li><b>" + esc(v.r.groep) + ", " + (v.k === "meer" ? "meerdraads" : "eendraads") + "</b>: " +
           (v.res.leeg ? "nog niets getekend." : "<ul>" + fouten(v.res) + "</ul>") + "</li>";
       });
       var fb = app.querySelector("#blad-fb");

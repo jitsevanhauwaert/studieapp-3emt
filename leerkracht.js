@@ -6,7 +6,7 @@
   var S = window.SymboolOefening; if (!S) return;
   var H = S.hulp, B = H.B, HH = H.H, SNAP = H.SNAP, esc = H.esc, d = H.d;
   var KLEUREN = ["#1f5fbf", "#d62828", "#1e8c4a", "#e07b00", "#8e44ad", "#00838f", "#8b5a2b", "#c2185b", "#455a64", "#6d8b00"];
-  var SOORTEN = ["Principeschema", "Bedradingschema", "Eendraadschema"];
+  var SOORTEN = ["Meerdraads (horizontaal)", "Meerdraads (verticaal)", "Eendraads", "Meerdraads", "Meerdraads met kader"];
   var LETTERS = ["L1", "L2", "S", "E1"];
 
   function bewaarEigen(id, sym) {
@@ -112,7 +112,7 @@
   // ---------- bewerken ----------
   function bewerk(app, id) {
     var nieuw = id === "nieuw", sym;
-    if (nieuw) sym = { id: "symbool-" + Date.now().toString(36), groep: "Nieuw symbool", soort: "Principeschema", letters: [], delen: [{ naam: "onderdeel 1" }] };
+    if (nieuw) sym = { id: "symbool-" + Date.now().toString(36), groep: "Nieuw symbool", soort: "Meerdraads (horizontaal)", letters: [], delen: [{ naam: "onderdeel 1" }] };
     else sym = JSON.parse(JSON.stringify(window.SYMBOLEN.filter(function (x) { return x.id === id; })[0] || null));
     if (!sym) { location.hash = "#/lk"; return; }
     // tekening op het blad: elementen met hun onderdeel, iets verschoven zodat alles op het blad staat
