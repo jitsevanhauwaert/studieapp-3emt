@@ -75,3 +75,16 @@ a.card:hover{transform:translateY(-2px)}
 .lk-deel input:not([type]){flex:1;min-width:0;font:inherit;font-size:14px;padding:4px}
 .lk-deel .bol{width:12px;height:12px;border-radius:50%;flex:none}
 .lk-deel .btn{padding:3px 8px;font-size:13px}
+table.blad{width:100%;border-collapse:collapse;margin:8px 0;background:#fff;border-radius:12px;overflow:hidden}
+table.blad th,table.blad td{border:1px solid var(--line);padding:6px;vertical-align:top}
+table.blad th{background:#f3efe6;text-align:left}
+table.blad td.naam{font-weight:700;width:150px;vertical-align:middle}
+table.blad .vak{border:2px solid transparent;border-radius:8px}
+table.blad .vak.ok{border-color:#1e8c4a}table.blad .vak.fout{border-color:#d62828}
+table.blad svg{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair;user-select:none}
+table.blad .vakvoet{font-size:13px;font-weight:600}
+.btn.klein{padding:2px 8px;font-size:12px}
+.blad-tools{position:sticky;top:0;z-index:5;background:var(--bg,#f5f1e8);padding:6px 0}
+table.blad td.naam{width:22%}
+table.blad tr>td:nth-child(2){width:48%}
+table.blad tr>td:nth-child(3){width:30%}

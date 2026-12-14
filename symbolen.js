@@ -190,6 +190,19 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function sleutel(sym) { return "s3emt:symbool-tek:" + sym.id; }
 
+  function fouten(res) {
+    var h = "";
+        res.delen.forEach(function (x) {
+          if (x.ok) h += "<li>✓ " + esc(x.naam) + "</li>";
+          else if (x.stijl) h += "<li>✗ " + esc(x.naam) + ": staat goed, maar moet een " + (x.stijl === "s" ? "<b>streepjeslijn</b>" : "<b>volle lijn</b>") + " zijn.</li>";
+          else if (!x.optioneel) h += "<li>✗ " + esc(x.naam) + ": ontbreekt of staat niet op de juiste plaats.</li>";
+        });
+        res.letters.forEach(function (q) { h += q.ok ? "<li>✓ letter " + q.v + "</li>" : "<li>✗ letter " + q.v + ": ontbreekt of staat niet goed. " + (q.klem ? "Zet ze dicht bij de klem " + q.v + "." : "Zet ze dicht bij het symbool.") + "</li>"; });
+        if (res.letterTeVeel.length) h += "<li>✗ " + res.letterTeVeel.map(function (e) { return e.v; }).join(", ") + ": hoort hier niet (rood).</li>";
+        if (res.teVeel.length) h += "<li>✗ " + res.teVeel.length + " lijn" + (res.teVeel.length > 1 ? "en horen" : " hoort") + " niet bij dit symbool (rood).</li>";
+    return h;
+  }
+
   function open(app, sym, terug, gelukt) {
     var els = [], hist = [], tool = "l", start = null, sleep = false, res = null, hulp = false;
     try { els = JSON.parse(localStorage.getItem(sleutel(sym))) || []; } catch (e) { els = []; }
@@ -293,21 +306,163 @@
       if (res.leeg) { fb.innerHTML = "<div class='feedback bad'>Je hebt nog niets getekend.</div>"; return; }
       if (res.allesOk) { h = "<div class='feedback ok'><b>Proficiat, je symbool is juist!</b> Probeer het nog eens zonder te kijken, of kies een ander symbool.</div>"; if (gelukt) gelukt(); }
       else {
-        h = "<div class='feedback bad'><b>Nog niet helemaal juist.</b> Groen is juist, rood hoort er niet bij, oranje staat goed maar in de verkeerde lijnsoort.<ul>";
-        res.delen.forEach(function (x) {
-          if (x.ok) h += "<li>✓ " + esc(x.naam) + "</li>";
-          else if (x.stijl) h += "<li>✗ " + esc(x.naam) + ": staat goed, maar moet een " + (x.stijl === "s" ? "<b>streepjeslijn</b>" : "<b>volle lijn</b>") + " zijn.</li>";
-          else if (!x.optioneel) h += "<li>✗ " + esc(x.naam) + ": ontbreekt of staat niet op de juiste plaats.</li>";
-        });
-        res.letters.forEach(function (q) { h += q.ok ? "<li>✓ letter " + q.v + "</li>" : "<li>✗ letter " + q.v + ": ontbreekt of staat niet goed. " + (q.klem ? "Zet ze dicht bij de klem " + q.v + "." : "Zet ze dicht bij het symbool.") + "</li>"; });
-        if (res.letterTeVeel.length) h += "<li>✗ " + res.letterTeVeel.map(function (e) { return e.v; }).join(", ") + ": hoort hier niet (rood).</li>";
-        if (res.teVeel.length) h += "<li>✗ " + res.teVeel.length + " lijn" + (res.teVeel.length > 1 ? "en horen" : " hoort") + " niet bij dit symbool (rood).</li>";
+        h = "<div class='feedback bad'><b>Nog niet helemaal juist.</b> Groen is juist, rood hoort er niet bij, oranje staat goed maar in de verkeerde lijnsoort.<ul>" + fouten(res);
         h += "</ul></div>";
       }
       fb.innerHTML = h;
       if (!hulp) hulpKnop.textContent = "Toon oplossing";
     };
     kiesTool("l"); teken();
+  }
+
+  // ---------- symbolenblad: zoals het oefenblad van school (meerlijnig + eenlijnig per schakelaar) ----------
+  function rijenBlad() {
+    var groepen = [];
+    (window.SYMBOLEN || []).forEach(function (sy) { if (groepen.indexOf(sy.groep) < 0) groepen.push(sy.groep); });
+    return groepen.map(function (g) {
+      var lijst = window.SYMBOLEN.filter(function (sy) { return sy.groep === g; });
+      return { groep: g, meer: lijst.filter(function (sy) { return sy.soort !== "Eendraadschema"; }), een: lijst.filter(function (sy) { return sy.soort === "Eendraadschema"; }) };
+    }).filter(function (r) { return r.meer.length && r.een.length; });
+  }
+  // beste uitslag als er meerdere juiste oplossingen zijn (bv. principe- of bedradingsymbool)
+  function besteUitslag(kandidaten, els) {
+    var best = null;
+    kandidaten.forEach(function (sy) {
+      var r = controleer(sy, els); r.sym = sy;
+      r.score = r.delen.filter(function (x) { return x.ok; }).length + r.letters.filter(function (q) { return q.ok; }).length - r.teVeel.length - r.letterTeVeel.length;
+      if (!best || (r.allesOk && !best.allesOk) || (r.allesOk === best.allesOk && r.score > best.score)) best = r;
+    });
+    return best;
+  }
+
+  function blad(app, terug, gelukt) {
+    var rijen = rijenBlad(), tool = "l", hist = [], vakken = [], hulp = false, gecontroleerd = false;
+    var h = "<a class='back' href='" + terug + "'>← Terug</a><h1>Symbolenblad</h1>" +
+      "<p class='muted' style='margin-top:-6px'>Teken bij elke schakelaar het <b>meerlijnig</b> symbool (zoals in het principe- of bedradingschema) en het <b>eenlijnig</b> symbool. Zet er ook de letters bij (L1, L2, S). Je mag gedraaid of gespiegeld tekenen.</p>" +
+      "<div class='row symtools blad-tools'>" +
+      "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button>" + ["L1", "L2", "S", "E1"].map(function (t) { return "<button class='btn sec tool' data-t='x:" + t + "'>" + t + "</button>"; }).join("") + "<button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
+      "<span style='flex:1'></span><button class='btn sec' id='blad-undo'>Ongedaan maken</button></div>" +
+      "<table class='blad'><tr><th>Benaming</th><th>Meerlijnig</th><th>Eenlijnig</th></tr>";
+    rijen.forEach(function (r, ri) {
+      h += "<tr><td class='naam'>" + esc(r.groep) + "</td>";
+      ["meer", "een"].forEach(function (k) {
+        h += "<td><div class='vak' id='vak-" + ri + "-" + k + "'><svg viewBox='0 0 " + (k === "meer" ? 200 : 120) + " 150'></svg></div><div class='row vakvoet'><span class='status'></span><span style='flex:1'></span><button class='btn sec klein wis'>wis</button></div></td>";
+      });
+      h += "</tr>";
+    });
+    h += "</table><p class='muted' id='sym-tip' style='font-size:14px'></p><div class='row'><button class='btn big' id='blad-check'>Verbeter mijn blad</button><button class='btn sec' id='blad-hulp' style='display:none'>Toon oplossing</button><button class='btn sec' id='blad-wis'>Leeg blad</button></div><div id='blad-fb'></div>";
+    app.innerHTML = h;
+
+    function maakVak(r, ri, k) {
+      var box = app.querySelector("#vak-" + ri + "-" + k), svg = box.querySelector("svg"), W = k === "meer" ? 200 : 120, HV = 150;
+      var key = "s3emt:symboolblad:" + r.groep + ":" + k, v = { r: r, k: k, box: box, res: null, els: [] };
+      try { v.els = JSON.parse(localStorage.getItem(key)) || []; } catch (e) { v.els = []; }
+      var raster = el("g", {}), hulpG = el("g", {}), tekG = el("g", {}), voorG = el("g", {}), start = null, sleep = false;
+      for (var x = 0; x <= W; x += 10) for (var y = 0; y <= HV; y += 10) {
+        var groot = x % 20 === 0 && y % 20 === 0;
+        raster.appendChild(el("circle", { cx: x, cy: y, r: groot ? 0.9 : 0.4, fill: groot ? "#9a9a9a" : "#d6d6d6" }));
+      }
+      [raster, hulpG, tekG, voorG].forEach(function (g) { svg.appendChild(g); });
+      v.bewaar = function () { localStorage.setItem(key, JSON.stringify(v.els)); };
+      v.zet = function (nieuw, geenHist) { if (!geenHist) hist.push([v, JSON.stringify(v.els)]); v.els = nieuw; v.res = null; v.bewaar(); v.teken(); };
+      v.teken = function () {
+        tekG.innerHTML = ""; hulpG.innerHTML = "";
+        var kleur = {}, res = v.res;
+        if (res && !res.leeg) {
+          res.juist.concat(res.letterJuist).forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.ok; }); });
+          res.teVeel.concat(res.letterTeVeel).forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.fout; }); });
+          res.stijlFout.forEach(function (s) { s.idx.forEach(function (i) { kleur[i] = KL.stijl; }); });
+        }
+        v.els.forEach(function (e, i) { tekenEl(tekG, e, kleur[i] || KL.gewoon, 2.2); });
+        box.classList.toggle("ok", !!(res && res.allesOk)); box.classList.toggle("fout", !!(res && !res.allesOk));
+        var st = box.parentNode.querySelector(".status");
+        st.textContent = res ? (res.allesOk ? "✓ juist" : res.leeg ? "✗ leeg" : "✗ nog niet juist") : "";
+        st.style.color = res ? (res.allesOk ? KL.ok : KL.fout) : "";
+        if (hulp && res) {
+          var sy = res.sym, ox = res.leeg ? 20 : res.ox, oy = res.leeg ? 30 : res.oy, kk = res.leeg ? 0 : res.stand;
+          oplossingElementen(sy).map(function (t) { return draai(t, kk); }).forEach(function (t) {
+            var e = t.t === "c" ? { t: "c", cx: t.cx + ox, cy: t.cy + oy, r: t.r } : { t: t.t, x1: t.x1 + ox, y1: t.y1 + oy, x2: t.x2 + ox, y2: t.y2 + oy };
+            tekenEl(hulpG, e, KL.hulp, 5, { opacity: 0.35 });
+          });
+          (sy.letters || []).forEach(function (q) { var p = draai({ t: "x", x: q[1], y: q[2] }, kk); tekenEl(hulpG, { t: "x", v: q[0], x: p.x + ox, y: p.y + oy }, KL.hulp, 1, { opacity: 0.6 }); });
+        }
+      };
+      function punt(ev) {
+        var pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+        var p = pt.matrixTransform(svg.getScreenCTM().inverse());
+        return [Math.max(0, Math.min(W, Math.round(p.x / SNAP) * SNAP)), Math.max(0, Math.min(HV, Math.round(p.y / SNAP) * SNAP)), p.x, p.y];
+      }
+      function maak(a, b) {
+        if (tool === "c") { var rr = Math.round(d(a[0], a[1], b[0], b[1]) / SNAP) * SNAP; return rr ? { t: "c", cx: a[0], cy: a[1], r: rr } : null; }
+        if (a[0] === b[0] && a[1] === b[1]) return null;
+        return { t: tool, x1: a[0], y1: a[1], x2: b[0], y2: b[1] };
+      }
+      function voorbeeld(p) {
+        voorG.innerHTML = "";
+        if (tool === "g") return;
+        if (tool.indexOf("x:") === 0) { tekenEl(voorG, { t: "x", v: tool.slice(2), x: p[0], y: p[1] }, KL.hulp, 1, { opacity: 0.7 }); return; }
+        voorG.appendChild(el("circle", { cx: p[0], cy: p[1], r: 2.2, fill: KL.hulp }));
+        if (start) { var e = maak(start, p); if (e) tekenEl(voorG, e, KL.hulp, 2, { opacity: 0.8 }); }
+      }
+      v.stop = function () { start = null; voorG.innerHTML = ""; };
+      svg.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault(); var p = punt(ev);
+        vakken.forEach(function (o) { if (o !== v) o.stop(); });
+        if (tool.indexOf("x:") === 0) { v.zet(v.els.concat([{ t: "x", v: tool.slice(2), x: p[0], y: p[1] }])); return; }
+        if (tool === "g") {
+          var best = -1, bd = 6;
+          v.els.forEach(function (e, i) { var a = afstandTot(e, p[2], p[3]); if (a < bd) { bd = a; best = i; } });
+          if (best >= 0) { var n = v.els.slice(); n.splice(best, 1); v.zet(n); }
+          return;
+        }
+        if (!start) { start = p; sleep = false; voorbeeld(p); return; }
+        var e = maak(start, p); start = null; voorG.innerHTML = ""; if (e) v.zet(v.els.concat([e]));
+      });
+      svg.addEventListener("pointermove", function (ev) { var p = punt(ev); if (start && (p[0] !== start[0] || p[1] !== start[1]) && ev.buttons) sleep = true; voorbeeld(p); });
+      svg.addEventListener("pointerup", function (ev) {
+        if (!start || !sleep) return;
+        var p = punt(ev), e = maak(start, p);
+        if (e) { start = null; sleep = false; voorG.innerHTML = ""; v.zet(v.els.concat([e])); }
+      });
+      svg.addEventListener("pointerleave", function () { if (!start) voorG.innerHTML = ""; });
+      svg.addEventListener("contextmenu", function (ev) { ev.preventDefault(); v.stop(); });
+      box.parentNode.querySelector(".wis").onclick = function () { if (v.els.length) v.zet([]); };
+      return v;
+    }
+    rijen.forEach(function (r, ri) { vakken.push(maakVak(r, ri, "meer")); vakken.push(maakVak(r, ri, "een")); });
+    function toets(ev) { if (!document.body.contains(app.querySelector(".blad"))) return document.removeEventListener("keydown", toets); if (ev.key === "Escape") vakken.forEach(function (v) { v.stop(); }); }
+    document.addEventListener("keydown", toets);
+    var tips = { l: "Klik op een puntje om te beginnen en op een ander puntje om de lijn te eindigen (of sleep). Esc = stoppen.",
+      s: "Streepjeslijn: klik begin- en eindpunt (of sleep).", c: "Cirkel: klik eerst het middelpunt en daarna een punt op de rand.", g: "Gom: klik op een lijn, cirkel of letter om ze weg te halen." };
+    function kiesTool(t) {
+      tool = t; vakken.forEach(function (v) { v.stop(); });
+      app.querySelectorAll(".tool").forEach(function (b) { b.classList.toggle("sel", b.getAttribute("data-t") === t); });
+      app.querySelector("#sym-tip").textContent = t.indexOf("x:") === 0 ? "Klik waar de letter " + t.slice(2) + " moet staan." : tips[t];
+    }
+    app.querySelectorAll(".tool").forEach(function (b) { b.onclick = function () { kiesTool(b.getAttribute("data-t")); }; });
+    app.querySelector("#blad-undo").onclick = function () { var x = hist.pop(); if (x) x[0].zet(JSON.parse(x[1]), true); };
+    var wisAlles = app.querySelector("#blad-wis");
+    wisAlles.onclick = function () {
+      if (!wisAlles.dataset.zeker) { wisAlles.dataset.zeker = 1; wisAlles.textContent = "Klik nog eens om alles te wissen"; return; }
+      delete wisAlles.dataset.zeker; wisAlles.textContent = "Leeg blad";
+      vakken.forEach(function (v) { if (v.els.length) v.zet([]); }); app.querySelector("#blad-fb").innerHTML = "";
+    };
+    var hulpKnop = app.querySelector("#blad-hulp");
+    hulpKnop.onclick = function () { hulp = !hulp; hulpKnop.textContent = hulp ? "Verberg oplossing" : "Toon oplossing"; vakken.forEach(function (v) { if (!v.res) v.res = besteUitslag(v.k === "meer" ? v.r.meer : v.r.een, v.els); v.teken(); }); };
+    app.querySelector("#blad-check").onclick = function () {
+      var juist = 0, h = "";
+      vakken.forEach(function (v) {
+        v.res = besteUitslag(v.k === "meer" ? v.r.meer : v.r.een, v.els); v.teken();
+        if (v.res.allesOk) { juist++; return; }
+        h += "<li><b>" + esc(v.r.groep) + ", " + (v.k === "meer" ? "meerlijnig" : "eenlijnig") + "</b>: " +
+          (v.res.leeg ? "nog niets getekend." : "<ul>" + fouten(v.res) + "</ul>") + "</li>";
+      });
+      var fb = app.querySelector("#blad-fb");
+      if (juist === vakken.length) { fb.innerHTML = "<div class='feedback ok'><b>Proficiat, je hele blad is juist! (" + juist + "/" + vakken.length + ")</b> Wis het blad en probeer het nog eens uit het hoofd.</div>"; if (gelukt) gelukt(); }
+      else fb.innerHTML = "<div class='feedback bad'><b>" + juist + " van de " + vakken.length + " vakjes zijn juist.</b> Groen is juist, rood hoort er niet bij, oranje staat goed maar in de verkeerde lijnsoort.<ul>" + h + "</ul></div>";
+      hulpKnop.style.display = "";
+    };
+    kiesTool("l"); vakken.forEach(function (v) { v.teken(); });
   }
 
   // aanpassingen van de leerkracht (leerkrachtmodus) die op deze computer bewaard zijn
@@ -324,7 +479,7 @@
   }
   pasToe();
 
-  window.SymboolOefening = { open: open, controleer: controleer, samenvoegen: samenvoegen,
+  window.SymboolOefening = { open: open, blad: blad, controleer: controleer, besteUitslag: besteUitslag, samenvoegen: samenvoegen,
     hulp: { el: el, tekenEl: tekenEl, afstandTot: afstandTot, oplossingElementen: oplossingElementen, d: d, B: B, H: H, SNAP: SNAP, KL: KL, esc: esc },
     eigenVersie: eigenVersie, pasToe: pasToe, LKR: LKR };
 })();
