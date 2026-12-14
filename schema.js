@@ -334,7 +334,9 @@
     return m.klemmen.filter(function (k) { return k.naam !== "c" && !k.verborgen && (tel[k.id] > 1 || (tel[k.id] && k.naam.indexOf("@") > 0)); }).map(function (k) { return k.id; });
   }
 
-  function controleer(s, m, draden, punten) {
+  function controleer(s, m, draden, punten, dozen, knopen) {
+    m = metKnopen(m, knopen);
+    if (punten && knopen) punten = punten.concat(knopen.map(knoopId));
     var fouten = [];
     if (!draden.length) return ["Je hebt nog geen draden getrokken."];
     if (punten) {
@@ -379,6 +381,7 @@
       var r0 = simuleer(s, m, draden, staten[0]);
       lampen.forEach(function (l) { if (r0.u.find(l + ".pe") !== r0.PE) fouten.push("De beschermgeleider (geel/groen) is niet aangesloten op " + l + "."); });
     }
+    if (s.leiding && dozen) controleerLeiding(s, m, draden, dozen).forEach(function (f) { fouten.push(f); });
     {
       // kleuren
       var kleurFout = {};
@@ -408,37 +411,149 @@
     var r = simuleer(s, m, draden, aan); return r.u.find(/\.c$/.test(d.a) ? d.b : d.a) === r.N;
   }
 
+  // ---------- leidingschema, aftakdozen en buizen (alleen bij een bedradingschema) ----------
+  function haaks(pts) {
+    var uit = [pts[0]];
+    for (var i = 1; i < pts.length; i++) {
+      var p = uit[uit.length - 1], q = pts[i];
+      if (p[0] !== q[0] && p[1] !== q[1]) uit.push([q[0], p[1]]);
+      uit.push(q);
+    }
+    return uit;
+  }
+  // verbindingspunten die leerlingen in een aftakdoos zetten, worden extra klemmen
+  function metKnopen(m, knopen) {
+    if (!knopen || !knopen.length) return m;
+    var n = { klemmen: m.klemmen.slice(), pos: Object.assign({}, m.pos), knoppen: m.knoppen, vast: m.vast };
+    knopen.forEach(function (q) { var id = knoopId(q); n.klemmen.push({ id: id, comp: { id: "knoop", type: "knoop" }, naam: "k", knoop: true }); n.pos[id] = q; });
+    return n;
+  }
+  function knoopId(q) { return "knoop." + q[0] + "_" + q[1]; }
+  function binnen(r, x, y) { return x >= Math.min(r[0], r[2]) && x <= Math.max(r[0], r[2]) && y >= Math.min(r[1], r[3]) && y <= Math.max(r[1], r[3]); }
+  // zones op het bedradingschema: eerst de aftakdozen, dan F1 en de toestellen
+  function zones(s, m, dozen) {
+    var z = dozen.map(function (r, i) { return { id: "doos" + i, r: r }; });
+    z.push({ id: "bron", r: [96, 16, 264, 172] });
+    s.onderdelen.forEach(function (o) {
+      if (o.type === "bron") return;
+      if (o.type === "lamp") { z.push({ id: o.id, r: [o.x - 26, o.y - 26, o.x + 26, o.y + 26] }); return; }
+      var xs = [], ys = [];
+      m.klemmen.forEach(function (k) { if (k.comp === o) { xs.push(m.pos[k.id][0]); ys.push(m.pos[k.id][1]); } });
+      z.push({ id: o.id, r: [Math.min.apply(0, xs) - 30, Math.min.apply(0, ys) - 16, Math.max.apply(0, xs) + 30, Math.max.apply(0, ys) + 16] });
+    });
+    return z;
+  }
+  // langs welke zones loopt een draad?
+  function route(z, pts) {
+    var weg = haaks(pts), uit = [];
+    function zone(x, y) { for (var i = 0; i < z.length; i++) if (binnen(z[i].r, x, y)) return z[i].id; return null; }
+    for (var i = 0; i < weg.length; i++) {
+      var a = weg[i], b = weg[i + 1] || a, n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+      for (var j = 0; j <= n; j++) { var id = zone(a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n); if (id && uit[uit.length - 1] !== id) uit.push(id); }
+    }
+    return uit;
+  }
+  function permutaties(n) { if (n <= 1) return [n ? [0] : []]; var uit = []; permutaties(n - 1).forEach(function (p) { for (var i = 0; i <= p.length; i++) { var q = p.slice(); q.splice(i, 0, n - 1); uit.push(q); } }); return uit; }
+  function controleerLeiding(s, m, draden, dozen) {
+    var L = s.leiding, nD = L.dozen.length;
+    if (!dozen.length) return ["Teken de aftakdoos" + (nD > 1 ? "sen" : "") + " zoals op het leidingschema: kies Aftakdoos en klik op 2 hoeken."];
+    if (dozen.length !== nD) return ["Op het leidingschema staan " + nD + " aftakdoos" + (nD > 1 ? "sen" : "") + ", jij tekende er " + dozen.length + "."];
+    var z = zones(s, m, dozen), routes = draden.map(function (d) { return route(z, [m.pos[d.a]].concat(d.pts || [], [m.pos[d.b]])); });
+    function naam(id) { return id === "bron" ? "F1" : /^D/.test(id) ? (nD > 1 ? "aftakdoos " + id : "de aftakdoos") : id; }
+    var beste = null;
+    permutaties(nD).forEach(function (perm) {
+      var map = {}; perm.forEach(function (j, i) { map["doos" + j] = L.dozen[i].id; });
+      var buis = {}, tel = {}, fout = [];
+      L.buizen.forEach(function (b) { buis[[b[0], b[1]].sort().join("|")] = b; });
+      routes.forEach(function (r, i) {
+        r = r.map(function (id) { return map[id] || id; });
+        for (var k = 1; k < r.length; k++) {
+          var key = [r[k - 1], r[k]].sort().join("|");
+          if (!buis[key]) { var d = draden[i]; fout.push("Een " + (ROL[rolVan(s, m, draden, d)] || { naam: "draad" }).naam + " loopt van " + naam(r[k - 1]) + " naar " + naam(r[k]) + ", maar daar ligt geen buis. Volg de buizen van het leidingschema" + (nD ? " en laat de draden door de aftakdoos lopen." : ".")); }
+          else tel[key] = (tel[key] || 0) + 1;
+        }
+      });
+      if (!fout.length) Object.keys(buis).forEach(function (key) {
+        var b = buis[key], n = tel[key] || 0;
+        if (n !== b[2]) fout.push("In de buis tussen " + naam(b[0]) + " en " + naam(b[1]) + " horen " + b[2] + " draden, jij tekende er " + n + "." + (n > b[2] ? " Maak de aftakkingen in de aftakdoos." : ""));
+      });
+      fout = fout.filter(function (f, i) { return fout.indexOf(f) === i; });
+      if (!beste || fout.length < beste.length) beste = fout;
+    });
+    return beste;
+  }
+  // het leidingschema zelf: eendraads symbolen op dezelfde plaats als op het tekenvlak
+  function tekenLeiding(svg, s) {
+    var L = s.leiding, plek = {}, W = 4;
+    s.onderdelen.forEach(function (o) { plek[o.id] = [o.x, o.y]; });
+    plek.bron = [180, 90];
+    L.dozen.forEach(function (d) { plek[d.id] = [d.x, d.y]; });
+    var g = el("g", {}); svg.appendChild(g);
+    function streepjes(a, b, n) {
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, hor = a[1] === b[1];
+      for (var i = 0; i < n; i++) { var o = (i - (n - 1) / 2) * 12; if (hor) lijn(g, mx + o - 8, my + 12, mx + o + 8, my - 12, ZW, 3); else lijn(g, mx - 12, my + o + 8, mx + 12, my + o - 8, ZW, 3); }
+    }
+    lijn(g, 20, 90, 100, 90, ZW, W); streepjes([20, 90], [100, 90], 3);
+    L.buizen.forEach(function (b) {
+      var a = b[0] === "bron" ? [260, 90] : plek[b[0]], e = b[1] === "bron" ? [260, 90] : plek[b[1]], pts = [a];
+      if (b[3] === "vh") { if (a[0] !== e[0] && a[1] !== e[1]) pts.push([a[0], e[1]]); } else if (a[0] !== e[0] && a[1] !== e[1]) pts.push([e[0], a[1]]);
+      pts.push(e);
+      var lang = 0, li = 0;
+      for (var i = 1; i < pts.length; i++) { var l = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); if (l > lang) { lang = l; li = i; } lijn(g, pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], ZW, W); }
+      streepjes(pts[li - 1], pts[li], b[2]);
+    });
+    var k = rect(g, 100, 20, 160, 140, "#fff", ZW, "14 6 3 6"); k.setAttribute("stroke-width", 3);
+    tekst(g, 130, 82, "-F1", 30, ZW, 700); tekst(g, 130, 118, "16 A", 30, ZW, 700);
+    s.onderdelen.forEach(function (o) {
+      var p = plek[o.id];
+      if (o.type === "bron") return;
+      if (o.type === "lamp") { lijn(g, p[0] - 24, p[1] - 24, p[0] + 24, p[1] + 24, ZW, W); lijn(g, p[0] + 24, p[1] - 24, p[0] - 24, p[1] + 24, ZW, W); tekst(g, p[0] + 26, p[1] + 54, o.id, 30, ZW, 700); return; }
+      var sym = window.SYMBOLEN && window.SYMBOLEN.filter(function (x) { return x.id === o.type + "-eenlijnig"; })[0];
+      if (!sym) { circle(g, p[0], p[1], 16, "#fff", ZW, W); return; }
+      var c = null; sym.delen.forEach(function (dl) { (dl.c || []).forEach(function (q) { if (!c) c = q; }); });
+      var f = 1.8, ox = p[0] - (c ? c[0] : 0) * f, oy = p[1] - (c ? c[1] : 0) * f, gs = el("g", { transform: "translate(" + ox + " " + oy + ") scale(" + f + ")" }); g.appendChild(gs);
+      sym.delen.forEach(function (dl) {
+        (dl.l || []).forEach(function (q) { lijn(gs, q[0], q[1], q[2], q[3], ZW, 2.2); });
+        (dl.s || []).forEach(function (q) { lijn(gs, q[0], q[1], q[2], q[3], ZW, 2.2, "4 3"); });
+        (dl.v || []).forEach(function (q) { lijn(gs, q[0], q[1], q[2], q[3], ZW, 2.2); });
+        (dl.c || []).forEach(function (q) { circle(gs, q[0], q[1], q[2], "#fff", ZW, 2.2); });
+      });
+      tekst(g, p[0] + 30, p[1] + 44, o.id, 30, ZW, 700);
+    });
+    L.dozen.forEach(function (d) { circle(g, d.x, d.y, 16, "#fff", ZW, W); circle(g, d.x, d.y, 5, ZW, ZW); if (L.dozen.length > 1) tekst(g, d.x + 20, d.y - 20, d.id, 26, "#555"); });
+  }
+
   // ---------- scherm ----------
   function open(app, s, terug, opslaan) {
-    var m = model(s), draden = [], bezig = null, kleur = "zwart", muis = null;
+    var m0 = model(s), m = m0, draden = [], bezig = null, kleur = "zwart", muis = null;
+    var dozen = [], knopen = [], doosModus = false, doosStart = null, LD = !!s.leiding;
     var staat = {}; m.knoppen.forEach(function (k) { staat[k[0]] = staat[k[0]] || {}; staat[k[0]][k[1]] = false; });
     var geschiedenis = [], punten = [], puntModus = false;
     try { var bewaard = JSON.parse(localStorage.getItem("s3emt:schema-v2:" + s.id)); if (bewaard) draden = bewaard; } catch (e) {}
     try { var bp = JSON.parse(localStorage.getItem("s3emt:schema-pt:" + s.id)); if (bp) punten = bp; } catch (e) {}
+    if (LD) try { var bd = JSON.parse(localStorage.getItem("s3emt:schema-dz:" + s.id)); if (bd) { dozen = bd.dozen || []; knopen = bd.knopen || []; } } catch (e) {}
+    function herModel() { m = metKnopen(m0, knopen); }
+    herModel();
 
-    app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(s.titel) + "</h1><p>" + esc(s.opdracht) + "</p>" +
-      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een aansluitklem (het uiteinde van een symbool, dat geel kleurt als je er met de muis over gaat), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg).</div>" +
-      "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "<button class='kleur' id='puntknop' title='Aftakpunt zetten of weghalen'><span style='background:#222;border-radius:50%;width:10px;height:10px'></span>Aftakpunt</button></div>" +
+    app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(s.titel) + "</h1>" + (LD ? "<div class='schema-kop'><div>" : "") + "<p>" + esc(s.opdracht) + "</p>" +
+      "<div class='schema-uitleg muted'>Kies een kleur. Klik op een aansluitklem (het uiteinde van een symbool, dat geel kleurt als je er met de muis over gaat), op de L- of N-lijn of op het midden van een lamp om een draad te beginnen, klik op puntjes van het raster om een hoek te maken, en klik op een tweede klem om de draad af te werken. Esc of rechtsklik stopt de draad. Klik op een draad om hem te wissen en op een schakelaar om hem om te schakelen. Denk zelf aan de aftakpunten: kies <b>● Aftakpunt</b> en klik op de plaats waar een draad aftakt (nog eens klikken haalt het weg)." + (LD ? "</div><div class='schema-uitleg muted'><b>Leidingschema:</b> teken met <b>Aftakdoos</b> de aftakdoos (klik op 2 hoeken) en laat elke draad door de buizen lopen. Aftakken doe je in de aftakdoos: kies <b>Aftakpunt</b>, klik op een puntje in de doos en verbind er je draden aan." : "") + "</div>" +
+      (LD ? "</div><div class='leiding-wrap'><div class='leiding-titel'>Leidingschema</div><svg id='leiding' viewBox='0 0 900 560' role='img' aria-label='Leidingschema'></svg></div></div>" : "") +
+      "<div class='kleuren' id='kleuren'>" + KLEUREN.map(function (k) { return "<button class='kleur' data-k='" + k.id + "' title='" + esc(k.naam) + "'><span style='background:" + (k.id === "geelgroen" ? "repeating-linear-gradient(45deg,#2e9e3e 0 6px,#f2d22e 6px 12px)" : k.c) + "'></span>" + esc(k.naam.split(" (")[0]) + "</button>"; }).join("") + "<button class='kleur' id='puntknop' title='Aftakpunt zetten of weghalen'><span style='background:#222;border-radius:50%;width:10px;height:10px'></span>Aftakpunt</button>" + (LD ? "<button class='kleur' id='doosknop' title='Aftakdoos tekenen of weghalen'><span style='border:2px dashed #222;border-radius:2px;width:12px;height:10px'></span>Aftakdoos</button>" : "") + "</div>" +
       "<div class='schema-wrap'><svg id='svg' viewBox='0 0 900 560' role='img' aria-label='Schema'></svg></div>" +
       "<div id='fb'></div><div class='actions'><div class='row'><button class='btn sec' id='undo'>Ongedaan maken</button><button class='btn sec' id='wis'>Alles wissen</button></div><button class='btn' id='check'>Controleer</button></div>";
     var svg = document.getElementById("svg");
 
-    function kiesKleur(k) { kleur = k; puntModus = !k; if (bezig && puntModus) bezig = null; document.querySelectorAll(".kleur").forEach(function (b) { b.classList.toggle("sel", k ? b.dataset.k === k : b.id === "puntknop"); }); }
-    document.querySelectorAll(".kleur").forEach(function (b) { b.onclick = function () { kiesKleur(b.dataset.k || null); if (svg.firstChild) teken(); }; });
-    kiesKleur(kleur);
-    function bewaar() { try { localStorage.setItem("s3emt:schema-v2:" + s.id, JSON.stringify(draden)); localStorage.setItem("s3emt:schema-pt:" + s.id, JSON.stringify(punten)); } catch (e) {} }
-    function onthoud() { geschiedenis.push(JSON.stringify({ d: draden, p: punten })); }
-
-    // haakse lijn door alle punten
-    function haaks(pts) {
-      var uit = [pts[0]];
-      for (var i = 1; i < pts.length; i++) {
-        var p = uit[uit.length - 1], q = pts[i];
-        if (p[0] !== q[0] && p[1] !== q[1]) uit.push([q[0], p[1]]);
-        uit.push(q);
-      }
-      return uit;
+    function kiesKleur(k) {
+      puntModus = k === "punt"; doosModus = k === "doos"; doosStart = null; if (!puntModus && !doosModus) kleur = k; else bezig = null;
+      document.querySelectorAll(".kleur").forEach(function (b) { b.classList.toggle("sel", b.dataset.k ? b.dataset.k === k && !puntModus && !doosModus : b.id === (puntModus ? "puntknop" : doosModus ? "doosknop" : "")); });
     }
+    document.querySelectorAll(".kleur").forEach(function (b) { b.onclick = function () { kiesKleur(b.dataset.k || (b.id === "doosknop" ? "doos" : "punt")); if (svg.firstChild) teken(); }; });
+    if (LD) tekenLeiding(document.getElementById("leiding"), s);
+    kiesKleur(kleur);
+    function bewaar() { try { localStorage.setItem("s3emt:schema-v2:" + s.id, JSON.stringify(draden)); localStorage.setItem("s3emt:schema-pt:" + s.id, JSON.stringify(punten)); if (LD) localStorage.setItem("s3emt:schema-dz:" + s.id, JSON.stringify({ dozen: dozen, knopen: knopen })); } catch (e) {} }
+    function onthoud() { geschiedenis.push(JSON.stringify({ d: draden, p: punten, z: dozen, k: knopen })); }
+    function weg(ids) { draden = draden.filter(function (d) { return ids.indexOf(d.a) < 0 && ids.indexOf(d.b) < 0; }); punten = punten.filter(function (p) { return ids.indexOf(p) < 0; }); }
+
     function pad(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p[0] + " " + p[1]; }).join(" "); }
     function tekenDraad(g, pts, kl, i) {
       var k = KLEUR[kl] || KLEUR.zwart, d = pad(haaks(pts));
@@ -455,6 +570,8 @@
       for (var x = G; x < 900; x += G) for (var y = G; y < 560; y += G) gR.appendChild(el("circle", { cx: x, cy: y, r: 1.3, fill: "#b8b8b8", "data-raster": x + "," + y }));
       var vang = el("rect", { x: 0, y: 0, width: 900, height: 560, fill: "rgba(0,0,0,0)", "data-vang": "1" }); gR.appendChild(vang);
       s.onderdelen.forEach(function (o) { TYPES[o.type].teken(gC, o, sim, s); });
+      dozen.forEach(function (r) { var d = rect(gC, Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.abs(r[2] - r[0]), Math.abs(r[3] - r[1]), "none", ZW, "10 4 2 4"); d.setAttribute("rx", 0); d.setAttribute("stroke-width", 1.6); });
+      if (doosModus && doosStart) { var q = muis || doosStart, dv = rect(gC, Math.min(doosStart[0], q[0]), Math.min(doosStart[1], q[1]), Math.abs(q[0] - doosStart[0]), Math.abs(q[1] - doosStart[1]), "rgba(255,210,63,.15)", "#c07a00", "10 4 2 4"); dv.setAttribute("rx", 0); }
       // een draad naar een lamp loopt door tot in het midden van het kruisje
       draden.forEach(function (d, i) { tekenDraad(gD, [m.pos[d.a]].concat(d.pts || [], [m.pos[d.b]]), d.kleur, i); });
       // knooppunten: klem met meer dan 1 draad krijgt een bolletje
@@ -467,7 +584,7 @@
         if (k.verborgen) return;
         var p = m.pos[k.id], sel = bezig && bezig.a === k.id;
         if (k.naam === "c") { if (sel) circle(gK, p[0], p[1], 5, "#ffd23f", "#c07a00", 1.8); var hc = el("circle", { cx: p[0], cy: p[1], r: 13, fill: "rgba(0,0,0,0)", "data-klem": k.id, "class": "klemhit" }); hc.style.cursor = "crosshair"; gK.appendChild(hc); return; }
-        if (punten.indexOf(k.id) >= 0) circle(gK, p[0], p[1], 4.5, "#222", "#222");
+        if (k.knoop || punten.indexOf(k.id) >= 0) circle(gK, p[0], p[1], 4.5, "#222", "#222");
         else if (tel[k.id] && k.naam.indexOf("@") > 0) { /* draad op de lijn zonder aftakpunt */ }
         else if (sel) { circle(gK, p[0], p[1], 5, sel ? "#ffd23f" : "#fff", sel ? "#c07a00" : "#1d2230", 1.8); }
         var hit = el("circle", { cx: p[0], cy: p[1], r: 11, fill: "rgba(0,0,0,0)", "data-klem": k.id, "class": "klemhit" }); hit.style.cursor = "crosshair"; gK.appendChild(hit);
@@ -485,8 +602,18 @@
     svg.addEventListener("click", function (e) {
       var t = e.target, klem = t.getAttribute("data-klem"), draad = t.getAttribute("data-draad"), knop = t.getAttribute("data-knop");
       document.getElementById("fb").innerHTML = "";
-      if (puntModus) {
-        if (klem && !/\.c$/.test(klem)) { onthoud(); var i = punten.indexOf(klem); if (i >= 0) punten.splice(i, 1); else punten.push(klem); bewaar(); }
+      if (doosModus) {
+        var pd = punt(e), raak = -1;
+        dozen.forEach(function (r, i) { if (binnen(r, pd[0], pd[1])) raak = i; });
+        if (!doosStart && raak >= 0) {
+          onthoud(); var r = dozen[raak], ids = []; knopen = knopen.filter(function (q) { if (binnen(r, q[0], q[1])) { ids.push(knoopId(q)); return false; } return true; });
+          dozen.splice(raak, 1); weg(ids); herModel(); bewaar();
+        } else if (!doosStart) doosStart = pd;
+        else { if (pd[0] !== doosStart[0] && pd[1] !== doosStart[1]) { onthoud(); dozen.push([doosStart[0], doosStart[1], pd[0], pd[1]]); bewaar(); } doosStart = null; muis = null; }
+      } else if (puntModus) {
+        if (klem && /^knoop\./.test(klem)) { onthoud(); knopen = knopen.filter(function (q) { return knoopId(q) !== klem; }); weg([klem]); herModel(); bewaar(); }
+        else if (!klem && !knop && LD) { var pk = punt(e); if (dozen.some(function (r) { return binnen(r, pk[0], pk[1]); })) { onthoud(); knopen.push(pk); herModel(); bewaar(); } else document.getElementById("fb").innerHTML = "<div class='feedback bad'>Een aftakking maak je in een aftakdoos. Teken eerst de aftakdoos of klik op een puntje erin.</div>"; }
+        else if (klem && !/\.c$/.test(klem)) { onthoud(); var i = punten.indexOf(klem); if (i >= 0) punten.splice(i, 1); else punten.push(klem); bewaar(); }
         else if (knop) { var kk = knop.split("|"); staat[kk[0]][kk[1]] = !staat[kk[0]][kk[1]]; }
       } else if (klem) {
         if (!bezig) { bezig = { a: klem, pts: [] }; }
@@ -502,13 +629,13 @@
       else if (knop) { var k = knop.split("|"); staat[k[0]][k[1]] = !staat[k[0]][k[1]]; }
       teken();
     });
-    svg.addEventListener("mousemove", function (e) { if (bezig) { muis = punt(e); teken(); } });
+    svg.addEventListener("mousemove", function (e) { if (bezig || doosStart) { muis = punt(e); teken(); } });
     svg.addEventListener("contextmenu", function (e) { if (bezig) { e.preventDefault(); stop(); } });
     document.addEventListener("keydown", function esck(e) { if (!document.body.contains(svg)) return document.removeEventListener("keydown", esck); if (e.key === "Escape" && bezig) stop(); });
-    document.getElementById("undo").onclick = function () { if (bezig) return stop(); if (geschiedenis.length) { var g = JSON.parse(geschiedenis.pop()); draden = g.d; punten = g.p; bewaar(); teken(); } };
-    document.getElementById("wis").onclick = function () { onthoud(); draden = []; punten = []; bezig = null; bewaar(); teken(); document.getElementById("fb").innerHTML = ""; };
+    document.getElementById("undo").onclick = function () { if (bezig) return stop(); if (geschiedenis.length) { var g = JSON.parse(geschiedenis.pop()); draden = g.d; punten = g.p; dozen = g.z || []; knopen = g.k || []; herModel(); bewaar(); teken(); } };
+    document.getElementById("wis").onclick = function () { onthoud(); draden = []; punten = []; dozen = []; knopen = []; herModel(); doosStart = null; bezig = null; bewaar(); teken(); document.getElementById("fb").innerHTML = ""; };
     document.getElementById("check").onclick = function () {
-      var f = controleer(s, m, draden, punten), fb = document.getElementById("fb");
+      var f = controleer(s, m0, draden, punten, LD ? dozen : undefined, knopen), fb = document.getElementById("fb");
       if (!f.length) { fb.className = "feedback ok"; fb.innerHTML = "<b>Proficiat, je schema is juist!</b> Klik op de schakelaar om te zien hoe het werkt."; if (opslaan) opslaan(true); }
       else { fb.className = "feedback bad"; fb.innerHTML = "<b>Nog niet helemaal juist:</b><ul>" + f.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
     };
@@ -516,5 +643,5 @@
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
-  window.SchemaOefening = { open: open, controleer: controleer, model: model, nodigePunten: nodigePunten };
+  window.SchemaOefening = { open: open, controleer: controleer, model: model, nodigePunten: nodigePunten, route: route, zones: zones, metKnopen: metKnopen, knoopId: knoopId };
 })();

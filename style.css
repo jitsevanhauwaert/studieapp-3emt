@@ -89,3 +89,8 @@ table.blad td.naam{width:22%}
 table.blad tr>td:nth-child(2){width:48%}
 table.blad tr>td:nth-child(3){width:30%}
 .schema-wrap .klemhit:hover{fill:rgba(255,190,40,.45)}
+.schema-kop{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.schema-kop>div:first-child{flex:1 1 360px}
+.leiding-wrap{flex:0 0 340px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+.leiding-titel{font-weight:700;font-size:14px;margin-bottom:2px}
+.leiding-wrap svg{width:100%;height:auto;display:block}
