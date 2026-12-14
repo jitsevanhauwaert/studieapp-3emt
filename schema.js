@@ -26,9 +26,15 @@
   var G = 20; // rasterafstand
   var ZW = "#222";
   // automaat (F1 16A) verticaal getekend: vierkantje boven, schuin contact
-  function automaat(g, x, y1, y2) {
-    lijn(g, x, y1, x, y1 + 14, ZW, 2); rect(g, x - 5, y1 + 14, 10, 8, ZW, ZW);
-    lijn(g, x, y1 + 22, x - 12, y1 + 46, ZW, 2); lijn(g, x, y1 + 50, x, y2, ZW, 2);
+  // automaat zoals op het tekenblad: vaste klem bovenaan met een kruisje, mes scharniert onderaan
+  // en wijst schuin naar linksboven, met een zwart verdikt uiteinde
+  function automaat(g, x, y1, y2, yc) {
+    if (yc == null) yc = y1 + 20;
+    lijn(g, x, y1, x, yc, ZW, 2);
+    lijn(g, x - 3, yc - 3, x + 3, yc + 3, ZW, 1.4); lijn(g, x + 3, yc - 3, x - 3, yc + 3, ZW, 1.4);
+    lijn(g, x, yc + 26, x - 11, yc + 5, ZW, 2);
+    var e = el("ellipse", { cx: x - 11, cy: yc + 5, rx: 2.6, ry: 5, fill: ZW, transform: "rotate(" + (-28) + " " + (x - 11) + " " + (yc + 5) + ")" }); g.appendChild(e);
+    lijn(g, x, yc + 26, x, y2, ZW, 2);
   }
   var TYPES = {
     bron: {
@@ -49,8 +55,8 @@
           [["Pe", 40, "#2e9e3e", 240], ["N", 60, "#1f5fbf", 180], ["L", 80, ZW, 140]].forEach(function (r) {
             tekst(g, 2, r[1] + 5, r[0], 13, r[2], 700); lijn(g, 22, r[1], r[3], r[1], r[2], 2.2);
           });
-          automaat(g, 140, 80, 160); automaat(g, 180, 60, 160);
-          lijn(g, 128, 115, 168, 115, ZW, 1.5, "4 3");
+          automaat(g, 140, 80, 160, 96); automaat(g, 180, 60, 160, 96);
+          lijn(g, 134, 112, 174, 112, ZW, 1.5, "4 3");
           tekst(g, 196, 104, "-F1", 13, ZW, 700); tekst(g, 196, 120, "16 A", 13, ZW, 700);
         } else {
           tekst(g, 54, 16, "L", 16, ZW, 700); automaat(g, 60, 20, 540); tekst(g, 14, 62, "F1", 13, ZW); tekst(g, 8, 78, "16A", 13, ZW);
@@ -151,6 +157,83 @@
       }
     }
   };
+  // ---------- schakelaars tekenen met de symbolen uit "Symbolen tekenen" (content/symbolen.js) ----------
+  // per type en schema: welk symbool, waar het symbool t.o.v. het onderdeel staat (dx, dy),
+  // waar de klemmen liggen (in coördinaten van het symbool) en waar elk mes naartoe draait.
+  var SYMBOOL = {
+    principe: {
+      enkel: { id: "enkel-principe", dx: -40, dy: 0, klem: { L: [0, 0], "1": [80, 0] }, mes: [{ knop: "a", naar: [20, 0] }] },
+      dubbel: { id: "dubbel-principe", dx: -40, dy: -20, klem: { L1: [0, 0], "1": [80, 0], L2: [0, 40], "2": [80, 40] }, mes: [{ knop: "a", naar: [20, 0] }, { knop: "a", naar: [20, 40] }] },
+      dubbeleaansteking: { id: "dubbeleaansteking-principe", dx: -60, dy: -20, klem: { L: [0, 0], "1": [100, 0], "2": [100, 60] }, mes: [{ knop: "a", naar: [40, 0] }, { knop: "b", naar: [40, 60] }] },
+      wissel: { id: "wissel-principe", dx: -40, dy: -20, klem: { L: [0, 20], "1": [80, 40], "1'": [80, 0] }, mes: [{ knop: "a", naar: [60, 0], wissel: true }] }
+    },
+    bedrading: {
+      enkel: { id: "enkel-bedrading", dx: -50, dy: -40, klem: { L: [50, 0], "1": [50, 80] }, mes: [{ knop: "a", naar: [50, 20] }] },
+      dubbel: { id: "dubbel-bedrading", dx: -70, dy: -40, klem: { L1: [50, 0], L2: [90, 0], "1": [50, 80], "2": [90, 80] }, mes: [{ knop: "a", naar: [50, 20] }, { knop: "a", naar: [90, 20] }] },
+      dubbeleaansteking: { id: "dubbeleaansteking-bedrading", dx: -70, dy: -60, klem: { L: [50, 0], "1": [50, 100], "2": [130, 100] }, mes: [{ knop: "a", naar: [50, 40] }, { knop: "b", naar: [130, 40] }] },
+      wissel: { id: "wissel-bedrading", dx: -50, dy: -40, klem: { L: [50, 80], "1": [30, 0], "1'": [70, 0] }, mes: [{ knop: "a", naar: [70, 20], wissel: true }] }
+    }
+  };
+  function symboolVoor(type, s) {
+    var c = SYMBOOL[s.soort === "bedrading" ? "bedrading" : "principe"][type];
+    if (!c || !window.SYMBOLEN) return null;
+    var sym = window.SYMBOLEN.filter(function (x) { return x.id === c.id; })[0];
+    if (!sym) return null;
+    var messen = sym.delen.filter(function (dl) { return /^mes/i.test(dl.naam) && dl.l && dl.l.length; });
+    if (messen.length < c.mes.length) return null;
+    return { c: c, sym: sym, messen: messen };
+  }
+  // positie van een punt van het symbool op het schema (met spiegeling voor een omgedraaide wissel)
+  function plek(o, c, p) { var x = c.dx + p[0]; if (o.spiegel) x = -x; return [o.x + x, o.y + c.dy + p[1]]; }
+  function symboolKlemmen(type) {
+    return function (o, s) {
+      var info = symboolVoor(type, s);
+      if (!info) return OUD[type].klemmen(o, s);
+      return Object.keys(info.c.klem).map(function (k) { var p = plek(o, info.c, info.c.klem[k]); return [k, p[0] - o.x, p[1] - o.y]; });
+    };
+  }
+  function symboolTeken(type) {
+    return function (g, o, sim, s) {
+      var info = symboolVoor(type, s);
+      if (!info) return OUD[type].teken(g, o, sim, s);
+      var c = info.c, st = sim.staat[o.id];
+      function L(q, w, dash) { var a = plek(o, c, [q[0], q[1]]), b = plek(o, c, [q[2], q[3]]); return lijn(g, a[0], a[1], b[0], b[1], ZW, w, dash); }
+      info.sym.delen.forEach(function (dl) {
+        var mi = info.messen.indexOf(dl);
+        (dl.s || []).concat(dl.v || []).forEach(function (q) { L(q, 1.5, "4 3"); });
+        (dl.p || []).forEach(function (q) { var a = plek(o, c, q); circle(g, a[0], a[1], 3.5, ZW, ZW); });
+        (dl.l || []).forEach(function (q, li) {
+          if (mi < 0 || li > 0) return L(q, 2);
+          var m = c.mes[mi], aan = st[m.knop];
+          // het uiteinde van het mes dat het dichtst bij zijn tegencontact ligt, beweegt; het andere is het scharnier
+          var dA = Math.hypot(q[0] - m.naar[0], q[1] - m.naar[1]), dB = Math.hypot(q[2] - m.naar[0], q[3] - m.naar[1]);
+          var draai = dA < dB ? [q[2], q[3]] : [q[0], q[1]], vrij = dA < dB ? [q[0], q[1]] : [q[2], q[3]];
+          var eind = aan ? m.naar : vrij;
+          var l = L([draai[0], draai[1], eind[0], eind[1]], 2.5);
+          klikbaar(l, o.id, m.knop);
+          var a = plek(o, c, draai), b = plek(o, c, m.naar), v = plek(o, c, vrij);
+          var x0 = Math.min(a[0], b[0], v[0]) - 8, y0 = Math.min(a[1], b[1], v[1]) - 8;
+          var hit = rect(g, x0, y0, Math.max(a[0], b[0], v[0]) + 8 - x0, Math.max(a[1], b[1], v[1]) + 8 - y0, "rgba(0,0,0,0)", "none");
+          klikbaar(hit, o.id, m.knop);
+        });
+      });
+      (info.sym.letters || []).forEach(function (q) {
+        var a = plek(o, c, [q[1], q[2]]);
+        if (q[0] === "S") tekst(g, a[0] - 6, a[1] + 6, o.id, 18, ZW, 700);
+        else tekst(g, a[0] - 6, a[1] + 4, q[0], 11, "#555");
+      });
+      if (type === "dubbeleaansteking") {
+        var pa = plek(o, c, c.klem["1"]), pb = plek(o, c, c.klem["2"]);
+        tekst(g, pa[0] - 14, pa[1] - 6, "a", 12, "#888"); tekst(g, pb[0] - 14, pb[1] - 6, "b", 12, "#888");
+      }
+    };
+  }
+  var OUD = {};
+  ["enkel", "dubbel", "dubbeleaansteking", "wissel"].forEach(function (t) {
+    OUD[t] = { klemmen: TYPES[t].klemmen, teken: TYPES[t].teken };
+    TYPES[t].klemmen = symboolKlemmen(t); TYPES[t].teken = symboolTeken(t);
+  });
+
   // verticaal contact (bedradingschema): klem boven en onder, mes scharniert onderaan
   function vPool(g, x, y, aan, id, knop, label) {
     lijn(g, x, y - 40, x, y - 20, ZW, 2); lijn(g, x, y + 40, x, y + 14, ZW, 2);
