@@ -144,9 +144,9 @@
       "</div><div id='lk-fb'></div>";
     var svg = app.querySelector("#lk-svg"), mk = H.el;
     var raster = mk("g", {}), tekG = mk("g", {}), voorG = mk("g", {});
-    for (var x = 0; x <= B; x += 10) for (var y = 0; y <= HH; y += 10) {
+    for (var x = 0; x <= B; x += 5) for (var y = 0; y <= HH; y += 5) {
       var groot = x % 20 === 0 && y % 20 === 0;
-      raster.appendChild(mk("circle", { cx: x, cy: y, r: groot ? 0.9 : 0.4, fill: groot ? "#9a9a9a" : "#d6d6d6" }));
+      raster.appendChild(mk("circle", { cx: x, cy: y, r: groot ? 0.9 : (x % 10 === 0 && y % 10 === 0) ? 0.45 : 0.3, fill: groot ? "#9a9a9a" : (x % 10 === 0 && y % 10 === 0) ? "#c8c8c8" : "#e2e2e2" }));
     }
     [raster, tekG, voorG].forEach(function (g) { svg.appendChild(g); });
     var tips = { l: "Volle lijn: klik begin- en eindpunt (of sleep).", s: "Streepjeslijn: klik begin- en eindpunt (of sleep).",

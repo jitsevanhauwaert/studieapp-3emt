@@ -4,7 +4,7 @@
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
   var B = 260, H = 170;            // tekenblad in rastereenheden (20 = één puntje)
-  var SNAP = 10;                   // tekenen op halve puntjes
+  var SNAP = 5;                    // tekenen op kwartpuntjes
   var KL = { ok: "#1e8c4a", fout: "#d62828", stijl: "#e07b00", gewoon: "#222", hulp: "#4a90e2" };
 
   // ---------- meetkunde ----------
@@ -221,9 +221,9 @@
       "<div class='row'><button class='btn big' id='sym-check'>Controleer</button><button class='btn sec' id='sym-hulp'>Toon voorbeeld</button></div><div id='sym-fb'></div>";
     var svg = app.querySelector("#sym-svg");
     var raster = el("g", {}), hulpG = el("g", {}), tekG = el("g", {}), voorG = el("g", {});
-    for (var x = 0; x <= B; x += 10) for (var y = 0; y <= H; y += 10) {
+    for (var x = 0; x <= B; x += 5) for (var y = 0; y <= H; y += 5) {
       var groot = x % 20 === 0 && y % 20 === 0;
-      raster.appendChild(el("circle", { cx: x, cy: y, r: groot ? 0.9 : 0.4, fill: groot ? "#9a9a9a" : "#d6d6d6" }));
+      raster.appendChild(el("circle", { cx: x, cy: y, r: groot ? 0.9 : (x % 10 === 0 && y % 10 === 0) ? 0.45 : 0.3, fill: groot ? "#9a9a9a" : (x % 10 === 0 && y % 10 === 0) ? "#c8c8c8" : "#e2e2e2" }));
     }
     [raster, hulpG, tekG, voorG].forEach(function (g) { svg.appendChild(g); });
     var tips = { l: "Klik op een puntje om te beginnen en op een ander puntje om de lijn te eindigen (of sleep). Esc = stoppen.",
@@ -371,9 +371,9 @@
       var key = "s3emt:symboolblad:" + r.groep + ":" + k, v = { r: r, k: k, box: box, res: null, els: [] };
       try { v.els = JSON.parse(localStorage.getItem(key)) || []; } catch (e) { v.els = []; }
       var raster = el("g", {}), hulpG = el("g", {}), tekG = el("g", {}), voorG = el("g", {}), start = null, sleep = false;
-      for (var x = 0; x <= W; x += 10) for (var y = 0; y <= HV; y += 10) {
+      for (var x = 0; x <= W; x += 5) for (var y = 0; y <= HV; y += 5) {
         var groot = x % 20 === 0 && y % 20 === 0;
-        raster.appendChild(el("circle", { cx: x, cy: y, r: groot ? 0.9 : 0.4, fill: groot ? "#9a9a9a" : "#d6d6d6" }));
+        raster.appendChild(el("circle", { cx: x, cy: y, r: groot ? 0.9 : (x % 10 === 0 && y % 10 === 0) ? 0.45 : 0.3, fill: groot ? "#9a9a9a" : (x % 10 === 0 && y % 10 === 0) ? "#c8c8c8" : "#e2e2e2" }));
       }
       [raster, hulpG, tekG, voorG].forEach(function (g) { svg.appendChild(g); });
       v.bewaar = function () { localStorage.setItem(key, JSON.stringify(v.els)); };
