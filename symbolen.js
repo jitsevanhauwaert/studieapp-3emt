@@ -96,6 +96,19 @@
     return o;
   }
 
+  // afstand van een letter tot de plaats waar ze hoort: bij een klem (lijnstuk) of rond het symbool
+  function letterAfstand(q, k, ox, oy, opl, e) {
+    if (q[3]) {
+      var z = draai({ t: "l", x1: q[3][0], y1: q[3][1], x2: q[3][2], y2: q[3][3] }, k);
+      var a = afstandTot({ t: "l", x1: z.x1 + ox, y1: z.y1 + oy, x2: z.x2 + ox, y2: z.y2 + oy }, e.x, e.y);
+      return a <= 22 ? a : null;
+    }
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    opl.forEach(function (t) { punten(t).forEach(function (p) { var r = t.t === "c" ? t.r : 0; x0 = Math.min(x0, p[0] - r); y0 = Math.min(y0, p[1] - r); x1 = Math.max(x1, p[0] + r); y1 = Math.max(y1, p[1] + r); }); });
+    var dx = Math.max(x0 + ox - e.x, 0, e.x - x1 - ox), dy = Math.max(y0 + oy - e.y, 0, e.y - y1 - oy), a2 = Math.hypot(dx, dy);
+    return a2 <= 40 ? a2 : null;
+  }
+
   // controleer een tekening; geeft per deel ok/fout, stijlfouten en overbodige lijnen
   function controleer(sym, getekend) {
     var opl = oplossingElementen(sym), alle = samenvoegen(getekend);
@@ -108,8 +121,7 @@
       // letters tellen mee om de juiste stand te kiezen (belangrijk bij symmetrische symbolen)
       var gebr = {};
       (sym.letters || []).forEach(function (q) {
-        var p = draai({ t: "x", x: q[1], y: q[2] }, k);
-        lt.some(function (e, j) { if (!gebr[j] && e.v === q[0] && d(p.x + w.ox, p.y + w.oy, e.x, e.y) < 31) { gebr[j] = 1; w.n++; return true; } });
+        lt.some(function (e, j) { if (!gebr[j] && e.v === q[0] && letterAfstand(q, k, w.ox, w.oy, o, e) != null) { gebr[j] = 1; w.n++; return true; } });
       });
       if (!v || w.n > v.n || (w.n === v.n && w.som < v.som)) { v = w; v.k = k; opl = o; }
     });
@@ -125,12 +137,12 @@
     opl.forEach(function (t, i) { if (r.mt[i] == null) res.delen[t.deel].ok = false; });
     tek.forEach(function (s, j) { if (r.ms[j] != null) res.juist.push(s); else if (!stijlT[j]) res.teVeel.push(s); });
     // letters (L1, L2, S): juiste letter binnen anderhalf puntje van de juiste plaats
-    res.letters = (sym.letters || []).map(function (q) { var p = draai({ t: "x", x: q[1], y: q[2] }, v.k); return { v: q[0], ok: false, x: p.x, y: p.y }; });
+    res.letters = (sym.letters || []).map(function (q) { return { v: q[0], ok: false, q: q, klem: !!q[3] }; });
     res.letterTeVeel = []; res.letterJuist = [];
     var gebruikt = {};
     res.letters.forEach(function (q) {
       var best = -1, bd = 31;
-      lt.forEach(function (e, j) { if (gebruikt[j] || e.v !== q.v) return; var a = d(q.x + v.ox, q.y + v.oy, e.x, e.y); if (a < bd) { bd = a; best = j; } });
+      lt.forEach(function (e, j) { if (gebruikt[j] || e.v !== q.v) return; var a = letterAfstand(q.q, v.k, v.ox, v.oy, opl, e); if (a != null && a < bd) { bd = a; best = j; } });
       if (best >= 0) { gebruikt[best] = 1; q.ok = true; res.letterJuist.push(lt[best]); }
     });
     lt.forEach(function (e, j) { if (!gebruikt[j]) res.letterTeVeel.push(e); });
@@ -165,7 +177,7 @@
     app.innerHTML = "<a class='back' href='" + terug + "'>← Terug</a><h1>" + esc(sym.groep) + "</h1>" +
       "<p class='muted' style='margin-top:-6px'>Teken het symbool voor het <b>" + esc(sym.soort.toLowerCase()) + "</b>. Waar je tekent op het blad maakt niet uit, en je mag het symbool ook gedraaid of gespiegeld tekenen. Eén puntje van het raster is één puntje op je tekenblad.</p>" +
       "<div class='row symtools'>" +
-      "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button>" + (sym.letters ? "<button class='btn sec tool' data-t='x:L1'>L1</button>" + (sym.letters.some(function (q) { return q[0] === "L2"; }) ? "<button class='btn sec tool' data-t='x:L2'>L2</button>" : "") + "<button class='btn sec tool' data-t='x:S'>S</button>" : "") + "<button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
+      "<button class='btn sec tool' data-t='l'>／ Lijn</button><button class='btn sec tool' data-t='s'>┄ Streepjeslijn</button><button class='btn sec tool' data-t='c'>◯ Cirkel</button>" + ["L1", "L2", "S", "E1"].map(function (t) { return "<button class='btn sec tool' data-t='x:" + t + "'>" + t + "</button>"; }).join("") + "<button class='btn sec tool' data-t='g'>⌫ Gom</button>" +
       "<span style='flex:1'></span><button class='btn sec' id='sym-undo'>Ongedaan maken</button><button class='btn sec' id='sym-wis'>Alles wissen</button></div>" +
       "<div class='schema-wrap'><svg id='sym-svg' viewBox='0 0 " + B + " " + H + "'></svg></div>" +
       "<p class='muted' id='sym-tip' style='font-size:14px'></p>" +
@@ -268,7 +280,7 @@
           else if (x.stijl) h += "<li>✗ " + esc(x.naam) + ": staat goed, maar moet een " + (x.stijl === "s" ? "<b>streepjeslijn</b>" : "<b>volle lijn</b>") + " zijn.</li>";
           else if (!x.optioneel) h += "<li>✗ " + esc(x.naam) + ": ontbreekt of staat niet op de juiste plaats.</li>";
         });
-        res.letters.forEach(function (q) { h += q.ok ? "<li>✓ letter " + q.v + "</li>" : "<li>✗ letter " + q.v + ": ontbreekt of staat niet op de juiste plaats.</li>"; });
+        res.letters.forEach(function (q) { h += q.ok ? "<li>✓ letter " + q.v + "</li>" : "<li>✗ letter " + q.v + ": ontbreekt of staat niet goed. " + (q.klem ? "Zet ze dicht bij de klem " + q.v + "." : "Zet ze dicht bij het symbool.") + "</li>"; });
         if (res.letterTeVeel.length) h += "<li>✗ " + res.letterTeVeel.map(function (e) { return e.v; }).join(", ") + ": hoort hier niet (rood).</li>";
         if (res.teVeel.length) h += "<li>✗ " + res.teVeel.length + " lijn" + (res.teVeel.length > 1 ? "en horen" : " hoort") + " niet bij dit symbool (rood).</li>";
         h += "</ul></div>";

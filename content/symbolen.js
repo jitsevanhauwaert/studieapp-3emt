@@ -5,11 +5,13 @@
      s: streepjeslijnen [x1, y1, x2, y2]
      c: cirkels [middelpunt x, middelpunt y, straal]
      optioneel: true  -> telt niet als fout als het ontbreekt
-   letters: [[tekst, x, y], ...] = waar L1, L2 en S moeten staan (midden van de letter, mag 1,5 puntje afwijken).
+   letters: [[tekst, x, y, klem], ...] = L1, L2, S of E1. x, y = waar de letter in de oplossing getoond wordt.
+     Met klem [x1, y1, x2, y2] moet de letter dicht bij dat lijnstuk staan (L1, L2 bij hun klem);
+     zonder klem mag de letter overal rond het symbool staan (S, E1).
    Waar het symbool staat op het blad maakt niet uit: de app schuift de tekening zelf op de oplossing. */
 window.SYMBOLEN = [
   // ---------- enkelpolige schakelaar (1) ----------
-  { id: "enkel-principe", letters: [["L1", 10, -10], ["S", 85, 30]], groep: "Enkelpolige schakelaar (1)", soort: "Principeschema", delen: [
+  { id: "enkel-principe", letters: [["L1", 10, -10, [0, 0, 20, 0]], ["S", 85, 30]], groep: "Enkelpolige schakelaar (1)", soort: "Principeschema", delen: [
     { naam: "aansluitklem L1", l: [[0, 0, 20, 0]] },
     { naam: "mes (schuin, vrij uiteinde links onder)", l: [[20, 20, 60, 0]] },
     { naam: "uitgangsklem", l: [[60, 0, 80, 0]] },
@@ -17,7 +19,7 @@ window.SYMBOLEN = [
     { naam: "blokkeersysteem (>)", l: [[40, 20, 50, 30], [50, 30, 40, 40]] },
     { naam: "bediening (⊥)", l: [[40, 40, 40, 50], [30, 50, 50, 50]] }
   ] },
-  { id: "enkel-bedrading", letters: [["L1", 75, 5], ["S", 40, 75]], groep: "Enkelpolige schakelaar (1)", soort: "Bedradingschema", delen: [
+  { id: "enkel-bedrading", letters: [["L1", 75, 5, [60, 0, 60, 20]], ["S", 40, 75]], groep: "Enkelpolige schakelaar (1)", soort: "Bedradingschema", delen: [
     { naam: "aansluitklem L1 (boven)", l: [[60, 0, 60, 20]] },
     { naam: "mes (schuin, scharniert onderaan)", l: [[40, 20, 60, 60]] },
     { naam: "uitgangsklem (onder)", l: [[60, 60, 60, 80]] },
@@ -32,7 +34,7 @@ window.SYMBOLEN = [
   ] },
 
   // ---------- dubbelpolige schakelaar (2) ----------
-  { id: "dubbel-principe", letters: [["L1", 10, -10], ["L2", 10, 30], ["S", 90, 55]], groep: "Dubbelpolige schakelaar (2)", soort: "Principeschema", delen: [
+  { id: "dubbel-principe", letters: [["L1", 10, -10, [0, 0, 20, 0]], ["L2", 10, 30, [0, 40, 20, 40]], ["S", 90, 55]], groep: "Dubbelpolige schakelaar (2)", soort: "Principeschema", delen: [
     { naam: "aansluitklem L1", l: [[0, 0, 20, 0]] },
     { naam: "mes 1", l: [[20, 20, 60, 0]] },
     { naam: "uitgangsklem 1", l: [[60, 0, 80, 0]] },
@@ -43,7 +45,7 @@ window.SYMBOLEN = [
     { naam: "blokkeersysteem (>)", l: [[40, 60, 50, 70], [50, 70, 40, 80]] },
     { naam: "bediening (⊥)", l: [[40, 80, 40, 90], [30, 90, 50, 90]] }
   ] },
-  { id: "dubbel-bedrading", letters: [["L1", 75, 5], ["L2", 115, 5], ["S", 115, 75]], groep: "Dubbelpolige schakelaar (2)", soort: "Bedradingschema", delen: [
+  { id: "dubbel-bedrading", letters: [["L1", 75, 5, [60, 0, 60, 20]], ["L2", 115, 5, [100, 0, 100, 20]], ["S", 115, 75]], groep: "Dubbelpolige schakelaar (2)", soort: "Bedradingschema", delen: [
     { naam: "aansluitklem L1", l: [[60, 0, 60, 20]] },
     { naam: "mes 1", l: [[40, 20, 60, 60]] },
     { naam: "uitgangsklem 1", l: [[60, 60, 60, 80]] },
@@ -61,7 +63,7 @@ window.SYMBOLEN = [
   ] },
 
   // ---------- dubbele aansteking (5) ----------
-  { id: "dubbeleaansteking-principe", letters: [["L1", -10, -10], ["S", 90, 75]], groep: "Dubbele aansteking (5)", soort: "Principeschema", delen: [
+  { id: "dubbeleaansteking-principe", letters: [["L1", -10, -10, [0, 0, 20, 0]], ["S", 90, 75]], groep: "Dubbele aansteking (5)", soort: "Principeschema", delen: [
     { naam: "aansluitklem L1 naar contact a", l: [[0, 0, 20, 0]] },
     { naam: "verticale verbinding L1 naar contact b", l: [[0, 0, 0, 60]] },
     { naam: "aansluitklem contact b", l: [[0, 60, 20, 60]] },
@@ -72,7 +74,7 @@ window.SYMBOLEN = [
     { naam: "bediening a: streepjes, > en ⊥", s: [[40, 10, 40, 20]], l: [[40, 20, 50, 30], [50, 30, 40, 40], [40, 40, 40, 50], [30, 50, 50, 50]] },
     { naam: "bediening b: streepjes, > en ⊥", s: [[40, 70, 40, 80]], l: [[40, 80, 50, 90], [50, 90, 40, 100], [40, 100, 40, 110], [30, 110, 50, 110]] }
   ] },
-  { id: "dubbeleaansteking-bedrading", letters: [["L1", 75, 5], ["S", 155, 90]], groep: "Dubbele aansteking (5)", soort: "Bedradingschema", delen: [
+  { id: "dubbeleaansteking-bedrading", letters: [["L1", 75, 5, [60, 0, 60, 20]], ["S", 155, 90]], groep: "Dubbele aansteking (5)", soort: "Bedradingschema", delen: [
     { naam: "aansluitklem L1 en contact a (verticaal)", l: [[60, 0, 60, 40]] },
     { naam: "verbinding bovenaan naar contact b", l: [[60, 20, 140, 20], [140, 20, 140, 40]] },
     { naam: "mes a", l: [[40, 40, 60, 80]] },
@@ -89,7 +91,7 @@ window.SYMBOLEN = [
   ] },
 
   // ---------- wisselschakelaar (6) ----------
-  { id: "wissel-principe", letters: [["L1", 10, 10], ["S", 85, 60]], groep: "Wisselschakelaar (6)", soort: "Principeschema", delen: [
+  { id: "wissel-principe", letters: [["L1", 10, 10, [0, 20, 20, 20]], ["S", 85, 60]], groep: "Wisselschakelaar (6)", soort: "Principeschema", delen: [
     { naam: "aansluitklem L1", l: [[0, 20, 20, 20]] },
     { naam: "mes (scharniert bij L1)", l: [[20, 20, 60, 40]] },
     { naam: "uitgangsklem onder", l: [[60, 40, 80, 40]] },
@@ -98,7 +100,7 @@ window.SYMBOLEN = [
     { naam: "blokkeersysteem (>)", l: [[40, 40, 50, 50], [50, 50, 40, 60]] },
     { naam: "bediening (⊥)", l: [[40, 60, 40, 70], [30, 70, 50, 70]] }
   ] },
-  { id: "wissel-bedrading", letters: [["S", 95, 35], ["L1", 75, 75]], groep: "Wisselschakelaar (6)", soort: "Bedradingschema", delen: [
+  { id: "wissel-bedrading", letters: [["S", 95, 35], ["L1", 75, 75, [60, 60, 60, 80]]], groep: "Wisselschakelaar (6)", soort: "Bedradingschema", delen: [
     { naam: "klem 1 (boven links)", l: [[40, 0, 40, 20]] },
     { naam: "klem 1' (boven rechts)", l: [[80, 0, 80, 20]] },
     { naam: "mes (scharniert onderaan bij L1)", l: [[40, 20, 60, 60]] },
@@ -114,10 +116,10 @@ window.SYMBOLEN = [
   ] },
 
   // ---------- lamp ----------
-  { id: "lamp-principe", groep: "Lamp", soort: "Principeschema", delen: [
+  { id: "lamp-principe", letters: [["E1", 50, 50]], groep: "Lamp", soort: "Principeschema", delen: [
     { naam: "kruisje", l: [[0, 0, 40, 40], [40, 0, 0, 40]] }
   ] },
-  { id: "lamp-bedrading", groep: "Lamp", soort: "Bedradingschema", delen: [
+  { id: "lamp-bedrading", letters: [["E1", 70, 70]], groep: "Lamp", soort: "Bedradingschema", delen: [
     { naam: "kader (streepjeslijn)", s: [[0, 0, 60, 0], [60, 0, 60, 60], [60, 60, 0, 60], [0, 60, 0, 0]] },
     { naam: "kruisje in het kader", l: [[10, 10, 50, 50], [50, 10, 10, 50]] }
   ] }
